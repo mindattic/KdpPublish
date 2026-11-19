@@ -185,6 +185,11 @@ html, body {
 .ss-status-warn { background: #FDECEA; color: #C40000; }
 .ss-status-wip { background: #EDEDED; color: #565959; }
 .ss-status-publishing { background: #E7F0FD; color: #0868B0; }
+.ss-status-unchecked { background: #FEF6E4; color: #8A5A00; }
+
+/* KDP's weekly title-creation limit, while it applies (KP-T30). */
+.ss-limit-banner { margin: 4px 8px; padding: 6px 8px; border-radius: 4px; font-size: 11px;
+                   background: #FEF6E4; color: #8A5A00; border: 1px solid #F0C36D; }
 
 /* Per-row publish intent: a read-only checkmark (confirmed published), a warning (held but
    still live — flagged for a manual takedown, see KdpReconcileService), or a toggle a user

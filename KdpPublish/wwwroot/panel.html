@@ -11,6 +11,7 @@
             <div class="ss-hdr-counts" id="counts">— tracked</div>
             <div class="ss-hdr-checked" id="shelf-checked" title="The KDP bookshelf is re-read every minute while no run is going; status changes and run results are pushed to you (psst)."></div>
         </header>
+        <div class="ss-limit-banner" id="creation-limit" style="display:none;"></div>
 
         <div class="ss-spinner-wrap" id="loading"><div class="ss-spinner"></div></div>
 
@@ -61,6 +62,8 @@
 
             function statusClass(e) {
                 if (e.publicationStatus === 'Publishing') return 'publishing';
+                if (e.publicationStatus === 'Waiting (title limit)') return 'publishing';
+                if (e.publicationStatus === 'Live (unchecked)') return 'unchecked';
                 if (e.needsRepublish) return 'flagged';
                 if (e.publicationStatus === 'Published') return 'ok';
                 if (e.publicationStatus === 'WorkInProgress') return 'wip';
@@ -69,6 +72,10 @@
 
             function formatPublishedAt(value) {
                 if (!value) return '—';
+                // Every writer stores UTC (DateTime.UtcNow), but a DateTime read back from the
+                // database arrives with no offset, which Date() takes as LOCAL time: a 2:10 PM
+                // publish showed as 08:10 PM. No offset means UTC (KP-T31).
+                if (typeof value === 'string' && !/(Z|[+-]\d\d:?\d\d)$/.test(value)) value += 'Z';
                 var d = new Date(value);
                 if (isNaN(d.getTime())) return '—';
                 var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
@@ -85,6 +92,7 @@
                 if (cls === 'flagged') return '⟳ ';
                 if (cls === 'wip') return '⚠ ';
                 if (cls === 'publishing') return '⏳ ';
+                if (cls === 'unchecked') return '? ';
                 return '';
             }
 
@@ -201,9 +209,12 @@
                         var tdVer = document.createElement('td');
                         tdVer.className = 'ss-col-version';
                         var publishedVer = e.localPublishMarker ? e.localPublishMarker.version : null;
-                        tdVer.textContent = (publishedVer != null && publishedVer !== e.version)
+                        // "vA < vB" only when the published version really is behind; a higher
+                        // number is from an older numbering (TEST/VATD: V68 live, V18 on disk).
+                        tdVer.textContent = (publishedVer != null && publishedVer < e.version)
                             ? ('v' + publishedVer + ' < v' + e.version)
                             : ('v' + e.version);
+                        if (publishedVer != null) tdVer.title = 'Last confirmed publish: ' + (e.localPublishMarker.file || ('v' + publishedVer));
 
                         var tdStatus = document.createElement('td');
                         tdStatus.className = 'ss-col-status';
@@ -211,7 +222,11 @@
                         var cls = statusClass(e);
                         span.className = 'ss-status ss-status-' + cls;
                         span.textContent = statusIcon(cls) + e.publicationStatus;
-                        if (e.kdpStatus) span.title = 'On the KDP bookshelf: ' + e.kdpStatus + (e.kdpLiveState ? ' (' + e.kdpLiveState + ')' : '');
+                        var tip = [];
+                        if (e.kdpStatus) tip.push('On the KDP bookshelf: ' + e.kdpStatus + (e.kdpLiveState ? ' (' + e.kdpLiveState + ')' : ''));
+                        else tip.push('Not on the KDP bookshelf.');
+                        if (e.statusNote) tip.push(e.statusNote);
+                        span.title = tip.join('\n');
                         tdStatus.appendChild(span);
 
                         var tdPublished = document.createElement('td');
@@ -297,6 +312,11 @@
                 onShelfChecked: function (text) {
                     document.getElementById('shelf-checked').textContent = text;
                 },
+                onCreationLimit: function (text) {
+                    var el = document.getElementById('creation-limit');
+                    el.textContent = text || '';
+                    el.style.display = text ? 'block' : 'none';
+                },
                 onRunState: function (isRunning) {
                     running = isRunning;
                     render();
@@ -319,6 +339,7 @@
                 return {
                     running: running,
                     shelfChecked: document.getElementById('shelf-checked').textContent,
+                    creationLimit: document.getElementById('creation-limit').textContent || null,
                     summary: entries.length + ' tracked · ' +
                         Object.keys(counts).map(function (k) { return counts[k] + ' ' + k; }).join(', '),
                     log: Array.from(document.querySelectorAll('#log .ss-log-line')).map(function (d) { return d.textContent; })

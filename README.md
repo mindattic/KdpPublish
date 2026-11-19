@@ -68,9 +68,48 @@ version is on disk), Draft after having been live → "Draft (was live)", In rev
 publishing → Publishing. Hover a status for KDP's raw label. Books not on the bookshelf keep
 the manifest's own status.
 
+Two statuses come from what is actually known rather than local bookkeeping:
+
+- **Live (unchecked)**: live on KDP, but no publish of ours was ever confirmed for it, so
+  nobody knows which version is up. (It used to say Outdated on no evidence.) The next pass
+  reads the live file off KDP's Content page and republishes only if it is behind; after that
+  the row says Published or Outdated from what KDP showed, and the tooltip names the file.
+- **Waiting (title limit)**: needs a brand-new KDP title while KDP's weekly limit is reached
+  (see below).
+
+The Version column reads `vA < vB` only when the last confirmed publish really is behind the
+file on disk. **Last Published** is shown in local time (the stored value is UTC).
+
 While no run is going, the app also re-reads the bookshelf once a minute in the background
 (a fetch, so the KDP pane stays where it is); the header shows when it last checked
-("KDP checked 14:54"). Books in review, which have no edit links, are matched by title.
+("KDP checked 14:54"). It also re-reads it right after every run. Books in review, which have
+no edit links, are matched by title.
+
+## KDP's weekly title-creation limit
+
+KDP caps how many **brand-new** titles an account can create per format each week. It doesn't
+say what the number is. When you hit it, the new title's first **Save and Continue** brings up
+this modal (first hit 2026-11-19, RTR, right after CYB3 took a new draft):
+
+> **Title creation limit reached** — You have reached your weekly title creation limit for this
+> format. Your limit resets on Sunday at 12:00 AM UTC.
+> ([KDP help](https://kdp.amazon.com/en_US/help/topic/G202172740#submissionlimit))
+
+The app respects it:
+
+- While a book that needs a new title is being worked, the app watches the KDP pane for that
+  modal. If it appears, the book is stopped, the limit is saved with its reset time (the next
+  Sunday 00:00 UTC) in `%LocalAppData%\MindAttic\KdpPublish\title-creation-limit.json`, and you
+  get an alert.
+- Until the reset, every pass skips books that would need a new title (no ASIN, no titleId,
+  no live link: the operator's own rule for a new listing) and logs which ones it skipped.
+  Updates to live books, and drafts KDP already holds (they have a titleId), still run.
+- The panel shows a banner with the reset time in local time, and those books read
+  **Waiting (title limit)**. The file is deleted on its own once the reset passes; delete it
+  by hand to try sooner.
+
+Every new title counts, drafts included, so a run that starts several new books can use the
+week's allowance before any of them goes live.
 
 ## Publish alerts
 

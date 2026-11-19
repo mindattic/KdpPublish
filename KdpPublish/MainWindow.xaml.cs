@@ -749,21 +749,45 @@ public partial class MainWindow : Window
         lastManifest = await manifestService.BuildAsync(KdpManifestService.FindRepoRoot());
         // The panel gets each entry plus what the bookshelf says: publicationStatus is replaced by
         // KDP's own status when the book was found there, and kdpStatus carries KDP's raw label.
+        var limit = ActiveCreationLimit();
         var rows = new System.Text.Json.Nodes.JsonArray();
         foreach (var e in lastManifest)
         {
             var node = JsonSerializer.SerializeToNode(e, JsonOpts)!.AsObject();
+            groundTruthByCode.TryGetValue(e.Code, out var ground);
             if (ShelfRowFor(e) is { } row)
             {
-                node["publicationStatus"] = StatusFromShelf(row, e);
+                var status = StatusFromShelf(row, e);
+                string? note = null;
+                // Live, and the manifest calls it Outdated only because no publish of ours was ever
+                // confirmed (no marker): nobody knows which version is up. Say so instead of
+                // asserting Outdated; a pass reads the live file and settles it (KP-T31).
+                if (status == "Outdated" && e.LocalPublishMarker?.PublishedAtUtc == null && ground == null)
+                {
+                    status = "Live (unchecked)";
+                    note = "Live on KDP, but which version is up was never confirmed. The next pass reads the live file and republishes only if it is behind.";
+                }
+                // This session's pass read the live file off KDP: that beats any local bookkeeping.
+                if (ground != null && row.Label == "Live")
+                {
+                    status = ground.MatchesExpected ? "Published" : "Outdated";
+                    note = $"KDP's live file: {ground.Filename} (checked {ground.CheckedAt.ToLocalTime():h:mm tt}).";
+                }
+                node["publicationStatus"] = status;
+                node["statusNote"] = note;
                 node["kdpStatus"] = row.Label;
                 node["kdpLiveState"] = row.LiveState;
                 node["shelfTitleId"] = row.TitleId;
             }
+            else if (limit != null && e.ReadyToPublish && NeedsNewTitle(e) && e.PublicationStatus != "WorkInProgress")
+            {
+                node["publicationStatus"] = "Waiting (title limit)";
+                node["statusNote"] = $"Needs a brand-new KDP title, and KDP's weekly title-creation limit was reached. Paused until {FormatReset(limit)}.";
+            }
 
             // Ground truth from this session's sequential pass, if it's visited this book yet —
             // what drives the panel's read-only checkmark (see KdpReconcileService).
-            if (groundTruthByCode.TryGetValue(e.Code, out var ground))
+            if (ground != null)
             {
                 node["kdpGroundTruthFilename"] = ground.Filename;
                 node["kdpGroundTruthLastModified"] = ground.LastModifiedText;
@@ -781,7 +805,7 @@ public partial class MainWindow : Window
             var effectiveStatus = node["publicationStatus"]?.GetValue<string>() ?? e.PublicationStatus;
             // "Outdated" is live too (StatusFromShelf: Live + NeedsRepublish), and a held book can
             // be stale, so it must raise the same flag.
-            node["heldButLive"] = !e.ReadyToPublish && effectiveStatus is "Published" or "Outdated";
+            node["heldButLive"] = !e.ReadyToPublish && effectiveStatus is "Published" or "Outdated" or "Live (unchecked)";
 
             rows.Add(node);
         }
@@ -790,6 +814,7 @@ public partial class MainWindow : Window
         // onManifest does JSON.parse on it), not inline it as a JS object literal.
         var jsArg = JsonSerializer.Serialize(json);
         await TryExecuteScriptAsync(ControlPanel.CoreWebView2, $"window.ssPanel.onManifest({jsArg})");
+        await SendCreationLimitAsync();
         await PostLogAsync($"Loaded manifest — {lastManifest.Count} tracked, {lastManifest.Count(e => e.NeedsRepublish)} outdated.");
         await AnnounceShelfChangesAsync();
     }
@@ -911,20 +936,58 @@ public partial class MainWindow : Window
 
         var outcomes = new Dictionary<string, BookOutcome>(StringComparer.OrdinalIgnoreCase);
         var cancelled = false;
-        try
+        var waitingForLimit = new List<string>();
+        // One book at a time (the reconcile service walks its list in order anyway), so KDP's
+        // weekly title-creation limit can stop just the book that hit it and the pass can skip
+        // every later book that would need a new title (KP-T30).
+        foreach (var book in toRun)
         {
-            await foreach (var (code, evt) in reconcileService.RunAsync(toRun, ctx, groundTruthByCode, ct))
+            if (ct.IsCancellationRequested) { cancelled = true; break; }
+
+            if (NeedsNewTitle(book) && ActiveCreationLimit() is not null)
             {
-                Track(outcomes, code, evt);
-                await PostLogAsync(FormatEvent(code, evt));
+                if (book.ReadyToPublish) waitingForLimit.Add(book.Code);
+                continue;
+            }
+
+            using var bookCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            var watch = NeedsNewTitle(book) ? WatchForCreationLimitAsync(book.Code, bookCts) : Task.FromResult(false);
+            var hitLimit = false;
+            try
+            {
+                await foreach (var (code, evt) in reconcileService.RunAsync([book], ctx, groundTruthByCode, bookCts.Token))
+                {
+                    Track(outcomes, code, evt);
+                    await PostLogAsync(FormatEvent(code, evt));
+                }
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                // The watcher stopped this book; reported below.
+            }
+            catch (OperationCanceledException)
+            {
+                cancelled = true;
+                await PostLogAsync("Pass cancelled.");
+                break;
+            }
+            finally
+            {
+                bookCts.Cancel();   // ends the watcher
+                hitLimit = await watch;
+            }
+            if (hitLimit)
+            {
+                var problem = "KDP's weekly title-creation limit was reached";
+                Track(outcomes, book.Code, new OperatorEvent.Error(problem));
+                await PostLogAsync($"{book.Code}: ⚠ {problem} — stopped; it will be created after the reset.");
             }
         }
-        catch (OperationCanceledException)
-        {
-            cancelled = true;
-            await PostLogAsync("Pass cancelled.");
-        }
+        if (waitingForLimit.Count > 0 && ActiveCreationLimit() is { } l)
+            await PostLogAsync($"Waiting for KDP's weekly title-creation limit to reset ({FormatReset(l)}): " +
+                               $"{string.Join(", ", waitingForLimit)} need a new title and were skipped.");
         await AnnounceRunOutcomesAsync(outcomes, toRun, cancelled);
+        await SendCreationLimitAsync();
 
         // Re-pull the manifest once at the end (every book was already visited in sequence above;
         // a per-book refresh isn't needed since the pass itself already reflects each confirm/
@@ -932,6 +995,14 @@ public partial class MainWindow : Window
         // reflect this run's results.
         await RefreshManifestAsync();
         await PostLogAsync(KdpRunLogFormat.FinishedMessage);
+
+        // KDP's statuses move right after a run (Draft -> In review): re-read the bookshelf now
+        // instead of up to a minute later. runCts is still set here, so do it once it clears.
+        _ = Dispatcher.InvokeAsync(async () =>
+        {
+            for (var i = 0; i < 20 && runCts != null; i++) await Task.Delay(500);
+            await BackgroundShelfRefreshAsync();
+        });
     }
 
     /// <summary>
