@@ -46,3 +46,15 @@ _Nothing recorded yet._
 | KP-T23 | 2026-11-10 | chore | closed | Crash recovery: commit the command-catalog sync (.agent/commands/*.md) and regenerated docs/USER_STORIES.md left uncommitted by the session crash | — |
 | KP-T24 | 2026-11-10 | chore | closed | Adopt the shared docs-site pipeline: turn on GitHub Pages | — |
 | KP-T25 | 2026-11-17 | docs | closed | Update USER_STORIES.md | — |
+| KP-T26 | 2026-11-19 | chore | open | Publish every GLMZ book on KDP via KdpPublish so each is for sale with an ASIN, then link each book's Amazon listing from the GLMZ wiki | — |
+| KP-T27 | 2026-11-19 | fix | closed | Deploy fails NU1102: vendored MindAttic.Components.Wpf 19.0.0 needs MindAttic.Vault >= 4.0.0, not in lib/local-packages | — |
+| KP-T28 | 2026-11-19 | fix | closed | KdpPublish tracks 0 books: vendored Prose.Core 1.0.1 queries Node.Status, which PRS-T320 dropped from the Prose DB ('Invalid column name Status'); repack Prose.Core from current Prose and vendor it | — |
+| KP-T29 | 2026-11-19 | feature | closed | KdpPublish's left panel re-reads each book's real KDP status every minute (no pane navigation), and the user gets a push notification whenever a publish succeeds, fails or stalls, or a book changes state on KDP (In review -> Live, ASIN assigned) | — |
+| KP-T30 | 2026-11-19 | feature | closed | Detect KDP's weekly new-title creation limit (creation_limit_breached modal), record it until it resets Sunday 00:00 UTC, skip new listings until then, and show/document it | RTR runs 2026-11-19 |
+| KP-T31 | 2026-11-19 | fix | closed | Panel statuses tell the truth: Last Published shown in local time (was UTC as local), version column only says < when behind, Live-but-unconfirmed books not called Outdated, shelf re-read right after a run, new-title-limit waits shown | — |
+| KP-T32 | 2026-11-22 | feature | open | Add MindAttic.Log 3.0.0 and Serilog WriteToMindAtticLog configured from VaultPaths.LoggingDbPath with Component tag at every app/CLI entry point | — |
+| KP-T33 | 2026-11-22 | feature | open | Log startup, data-changing user actions, failures, and unhandled exceptions (UI thread, AppDomain, unobserved tasks) | — |
+| KP-T34 | 2026-11-22 | feature | open | Make tests point the log at a temp file and cover the logging setup | — |
+| KP-T35 | 2026-11-22 | chore | open | Publish every GLMZ book on KDP via KdpPublish so each is for sale with an ASIN | — |
+| KP-T36 | 2026-11-22 | chore | open | Link each GLMZ book's Amazon listing from the GLMZ wiki | — |
+| KP-T37 | 2026-11-22 | docs | closed | 2026-11-22 morning | — |
