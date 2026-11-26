@@ -736,7 +736,7 @@ public partial class MainWindow : Window
     private static string StatusFromShelf(ShelfRow row, KdpManifestEntry e) => row.Label switch
     {
         "Live" => e.NeedsRepublish ? "Outdated" : "Published",
-        "Live Updates publishing" or "In review" or "In Review" or "Publishing" => "Publishing",
+        "Live Updates publishing" or "Live Updates in review" or "In review" or "In Review" or "Publishing" => "Publishing",
         "Draft" when row.LiveState == "HAS_BEEN_LIVE" => "Draft (was live)",
         "Draft" => "Draft",
         null => e.PublicationStatus,
