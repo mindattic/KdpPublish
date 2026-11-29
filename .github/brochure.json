@@ -1,0 +1,69 @@
+{
+  "$schema": "https://raw.githubusercontent.com/mindattic/MindAttic.Agency/main/shared/brochure/brochure.schema.json",
+  "kind": "app",
+  "tagline": "Put a whole book series on Kindle, and watch it happen.",
+  "summary": "KdpPublish is a Windows desktop app that publishes and republishes books on Amazon KDP: an LLM operator drives a real browser pane on kdp.amazon.com while a control panel shows the checklist, the live log and each book's true status.",
+  "pitchTitle": "A publishing desk with an operator that never gets bored",
+  "pitch": [
+    "Publishing one book on KDP is a long form. Publishing and keeping a twenty-book series current is the same long form, over and over, every time a manuscript changes. KdpPublish hands that work to an **LLM tool-calling operator** that fills in KDP's real pages, in a real browser, right in front of you.",
+    "The window is split in two: a control panel with the checklist, sign-off and a live log on one side, and a WebView2 pane on `kdp.amazon.com` on the other. You see every click the automation makes, and you can take the wheel at any point.",
+    "It trusts KDP, not its own notes. The Status column is read straight off KDP's bookshelf, so **Published**, **Outdated**, **Publishing** and **Draft (was live)** reflect what Amazon actually shows. When KDP's weekly limit on new titles is hit, the app records it, waits for the reset, and keeps updating the books it still can."
+  ],
+  "audience": [
+    { "title": "Authors with a growing catalogue", "text": "Built to put a 23-book series on Kindle and keep every listing at the version on disk." },
+    { "title": "Self-publishers who republish often", "text": "When a manuscript changes, a sequential pass finds which live books are behind and republishes only those." },
+    { "title": "Builders of browser automation", "text": "A working example of an LLM operator over AutoWebNav, with live observation and full session recording." }
+  ],
+  "features": [
+    { "title": "An operator in a real browser", "text": "An LLM tool-calling loop drives a visible WebView2 pane on KDP, using the publishing tools and KDP store from Prose.Core." },
+    { "title": "Status from the bookshelf", "text": "Each ebook row's `titleId`, `asin`, `stage` and `liveState` are read off KDP and matched by ASIN, then titleId, so the panel shows what Amazon shows." },
+    { "title": "Republish only what's behind", "text": "Books live with no confirmed publish read **Live (unchecked)**; the next pass reads the live file off KDP and republishes only if it is older than the one on disk." },
+    { "title": "Quiet background checks", "text": "While idle, the app re-reads the bookshelf once a minute with a fetch, so the pane stays where you left it, and again after every run." },
+    { "title": "Respects KDP's weekly title limit", "text": "It spots KDP's \"Title creation limit reached\" modal, saves the Sunday 00:00 UTC reset, skips new-title books until then and marks them **Waiting (title limit)**." },
+    { "title": "Alerts that reach you", "text": "Every status change and every end-of-run result goes to the panel log and through MindAttic.Psst as a sound at the desk and a text. `KDPPUBLISH_NO_PSST=1` keeps it to the log." },
+    { "title": "Live observation and recording", "text": "Each pane exposes a local CDP port for AutoWebNav's observer, and every session is saved as an `.autowebnav-recording.json` file in Downloads." },
+    { "title": "Read-only diagnostics", "text": "`--diagnose`, `--scan-bookshelf`, `--crawl-categories` and `--probe-categories` snapshot KDP pages to JSON without clicking or typing anything." },
+    { "title": "Targeted runs from the command line", "text": "`KdpPublish.exe CODE1,CODE2` starts the same sequential pass as the panel button, scoped to just those books." }
+  ],
+  "stepsTitle": "How a publishing pass runs",
+  "steps": [
+    { "title": "Load the manifest", "text": "The panel lists every book with its version on disk, its KDP titleId and its ASIN." },
+    { "title": "Read the bookshelf", "text": "The app reads each book's real status off KDP and shows which ones are behind." },
+    { "title": "Run the pass", "text": "The operator works through the books one at a time in the KDP pane while you watch the log." },
+    { "title": "Get the verdict", "text": "Each book ends submitted, or not published with the reason, and the result reaches you by Psst." }
+  ],
+  "quickstart": {
+    "title": "Build and run",
+    "text": "Windows with the .NET 10 SDK. The repo's run menu builds, deploys and starts it; your KDP login session is kept between redeploys.",
+    "lang": "powershell",
+    "code": "git clone https://github.com/mindattic/KdpPublish.git\ncd KdpPublish\ndotnet build KdpPublish\\KdpPublish.csproj -c Release\n.\\run.ps1 -Redeploy -RunRelease            # Deploy & Run"
+  },
+  "stack": ["C#", ".NET 10", "WPF", "WebView2", "LLM tool calling", "Windows"],
+  "ecosystem": {
+    "text": [
+      "KdpPublish is the last step of MindAttic's book pipeline. Manuscripts, covers and exports come from Prose and MindAttic.Export; the KDP store, manifest builder and operator tools live in Prose.Core, which this app consumes as a vendored package.",
+      "Its browser control is AutoWebNav, the same toolkit behind JobHunt and Automata, and its alerts go out through MindAttic.Psst. Published books are linked from the GLMZ wiki."
+    ],
+    "related": [
+      { "name": "Prose", "text": "The book engine that owns the KDP publishing logic" },
+      { "name": "Auto.WebNav", "text": "Browser automation, observation and session recording" },
+      { "name": "MindAttic.Psst", "text": "Sound and text alerts on every status change" },
+      { "name": "MindAttic.Export", "text": "Renders the books and the diagnostic dumps" },
+      { "name": "JobHunt", "text": "Another app built on the same automation toolkit" },
+      { "name": "Automata", "text": "Another app built on the same automation toolkit" }
+    ]
+  },
+  "status": {
+    "stage": "In use",
+    "headline": "20 of 23 GLMZ Series 1 books live or submitted",
+    "text": [
+      "The app is deployed and in daily use: live bookshelf status, Psst alerts and the weekly title-limit guard are all built. On 19 November 2026, 20 of the 23 GLMZ Series 1 books were live or submitted.",
+      "What's left: the last three listings, new listings that run through to the end without a hand finishing them, NUnit tests for the bookshelf status mapping, and a single deploy location."
+    ],
+    "milestone": "Every GLMZ Series 1 book on sale on Amazon Kindle, published through KdpPublish."
+  },
+  "callToAction": "See how the series gets to Kindle",
+  "links": [
+    { "label": "The GLMZ books", "url": "https://mindattic.com/glmz/" }
+  ]
+}
