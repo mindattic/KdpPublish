@@ -67,8 +67,8 @@ _Nothing recorded yet._
 | KP-T44 | 2026-11-27 | feature | open | Put the last Series 1 books on sale (The Cabal, REN, RTR) and record every Series 1 ASIN in Prose | — |
 | KP-T45 | 2026-11-27 | feature | open | Each Series 1 book on the GLMZ wiki links to its Amazon Kindle listing | — |
 | KP-T46 | 2026-11-27 | feature | open | A new KDP listing passes the Content step without hand finishing, using a Prose.Core build with the React checkbox fix | — |
-| KP-T47 | 2026-11-27 | feature | open | NUnit coverage for the bookshelf status mapping and scan parsing that drive the panel Status column | — |
-| KP-T48 | 2026-11-27 | feature | open | KdpPublish runs only from R:\MindAttic\Apps\KdpPublish; the legacy C: deploy is removed | — |
+| KP-T47 | 2026-11-27 | feature | open | The panel's bookshelf status column and held-but-live warning can be trusted: the status mapping and scan parsing behind them are covered by NUnit tests | — |
+| KP-T48 | 2026-11-27 | feature | open | KdpPublish installs to and runs only from R:\MindAttic\Apps\KdpPublish through the shared run menu; the old C: install is gone | — |
 | KP-T49 | 2026-11-27 | chore | open | Create, fill and submit a new KDP listing for Read the Room (RTR; old listing B0H8KQTD7T is gone) from ePub\MindAttic\GLMZ\RTR, respecting the weekly title limit, then run prose --kdp-mark-published --slug rtr | — |
 | KP-T50 | 2026-11-27 | chore | open | Create, fill and submit a new KDP listing for Babineaux's Guide to the Otherworldly (REN) from ePub\MindAttic\GLMZ\REN (category Paranormal & Urban or nearest Fantasy), then run prose --kdp-mark-published for it | — |
 | KP-T51 | 2026-11-27 | chore | open | Read the KDP bookshelf and make sure all 23 Series 1 books have Nodes.Asin and PublishUrl (amazon.com/dp/<ASIN>) set in Prose; fix any missing or wrong ones | — |
@@ -98,7 +98,7 @@ _Nothing recorded yet._
 | KP-T75 | 2026-11-30 | feature | open | Books Prose presses for universes other than GLMZ (Prose MS-108) are listed on Kindle with categories and metadata right for their universe | — |
 | KP-T76 | 2026-11-30 | feature | open | As the owner, the panel tracks books from every pressed universe (ePub\MindAttic\<universe>\<CODE>) and the operator lists each with its universe's KDP categories and keywords | — |
 | KP-T77 | 2026-11-30 | feature | open | As the owner, every live book in every universe has its ASIN and PublishUrl in Prose so its universe wiki can link to it | — |
-| KP-T78 | 2026-11-30 | feature | open | KdpPublish 2.0 is finished: the remaining launch-mode and run-log logic is NUnit-covered, the docs match the code, and the owner signs off a full catalog pass | — |
+| KP-T78 | 2026-11-30 | feature | wont-do | KdpPublish 2.0 is finished: the remaining launch-mode and run-log logic is NUnit-covered, the docs match the code, and the owner signs off a full catalog pass | MAT-T468: bucket epic dissolved; its polish-and-release feature KP-T79 now closes epic KP-T71 (MS-144) |
 | KP-T79 | 2026-11-30 | feature | open | Fit and finish for 2.0: launch-mode and run-log tests, docs current, owner sign-off of a full catalog pass | — |
 | KP-T80 | 2026-11-30 | feature | open | As a maintainer, App.OnStartup's argument handling is a tested parser (--crawl-categories, --probe-categories, --diagnose default step, --scan-bookshelf, auto-run codes, too-few-args), so a bad argument can never start live automation in the wrong mode | replaces wont-do KP-T6 |
 | KP-T81 | 2026-11-30 | feature | open | As a maintainer, MainWindow.FormatEvent/Truncate move to a static helper with NUnit tests for every OperatorEvent kind and the truncation boundaries, since that text is the durable run log | replaces wont-do KP-T7 |

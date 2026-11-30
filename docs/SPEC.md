@@ -10,6 +10,10 @@ status: living
 > in the tree. `docs/RELEASE.md` says which part of this the current milestone delivers.
 
 ## 1. Product definition
+**Place in the ecosystem (`docs/ECOSYSTEM.md`):** a product, the writing studio's storefront: it puts the books
+Prose presses on sale on Kindle, using AutoWebNav for the browser, Prose.Core for the KDP operator and the platform for
+keys, UI, documents, notifications and deploy.
+
 KdpPublish is the owner's WPF desktop tool that publishes and republishes MindAttic books on Amazon KDP. A control
 panel (checklist, sign-off, live log) sits beside a real WebView2 pane on `kdp.amazon.com`; an LLM operator from
 Prose.Core drives the pane through AutoWebNav while the owner watches. The finished product puts every book Prose
@@ -107,51 +111,50 @@ The panel, the KDP pane, the operator pass and the truthful status column.
 
 ### E3. Series 1 on Kindle — KP-T26 — MS-39
 Every one of the 23 GLMZ Series 1 books on sale on Kindle with its ASIN recorded and wiki linked.
-#### F3.1 Remaining listings — KP-T44 — MS-39
+#### F3.1 Every Series 1 book listed — KP-T44 — MS-39 (requires Prose PRS-T792, the owner's export decision)
 - **Submit The Cabal (CYB3)** — KP-T35 — MS-39. Given the saved draft, when it is submitted, then the bookshelf
   shows it In review or Live and Prose records it published.
 - **List Read the Room (RTR)** — KP-T49 — MS-39 (owner present; respects the weekly title limit).
 - **List Babineaux's Guide (REN)** — KP-T50 — MS-39 (owner present).
 - **Record Series 1 ASINs** — KP-T51 — MS-39. Then all 23 books have `Nodes.Asin` and `PublishUrl` in Prose.
-#### F3.2 Wiki Amazon links — KP-T45 — MS-39
+#### F3.2 Wiki links every book to Kindle — KP-T45 — MS-39 (requires KP-T44 and Prose PRS-T1287)
 - **Link wiki listings** — KP-T36 — MS-39. Then every Series 1 Book: page on https://mindattic.com/glmz/ links to
   Amazon.
 
 ### E4. Trustworthy publishing tool — KP-T43 — MS-39
-#### F4.1 New-listing automation — KP-T46 — MS-39
+#### F4.1 New listings run unattended — KP-T46 — MS-39
 - **Vendor Prose.Core checkbox fix** — KP-T52 — MS-39 (waits on PRS-T1059 in Prose). Then a new listing passes the
   Content step without hand finishing.
-#### F4.2 Bookshelf status tests — KP-T47 — MS-39
+#### F4.2 Bookshelf status trustworthy — KP-T47 — MS-39
 - **Status mapping tests** — KP-T4 — MS-39 (new `KdpPublish.Tests` NUnit project).
 - **Scan parsing tests** — KP-T5 — MS-39.
-#### F4.3 Single deploy on R: — KP-T48 — MS-39
+#### F4.3 Installs from the shared run menu — KP-T48 — MS-39
 - **Remove C:\Apps\KdpPublish** — KP-T41 — MS-39 (the folder still exists on 2026-11-30).
-#### F4.4 Licence-clean repo — KP-T56 — MS-39
+#### F4.4 Carries only licensed assets — KP-T56 — MS-39
 - **Remove the Amazon Ember fonts** — KP-T54 — MS-39. Given `KdpPublish/wwwroot/fonts/AmazonEmber*` are tracked,
   when they are removed, then the panel renders with a free fallback font and the build is clean.
 
-### E5. Every pressed book on Kindle — KP-T71 — MS-144
-#### F5.1 Later GLMZ seasons — KP-T72 — MS-144
+### E5. Every pressed book on Kindle — KP-T71 — MS-144 (requires KP-T26)
+#### F5.1 Later GLMZ seasons — KP-T72 — MS-144 (requires Prose PRS-T1373)
 - **S5.1.1 List later GLMZ books** — KP-T73 — MS-144
   As the owner, each GLMZ book Prose presses after Series 1 (Prose MS-107) is listed and submitted on KDP, respecting
   the weekly title limit, with its ASIN and PublishUrl recorded in Prose.
 - **S5.1.2 Wiki links for later seasons** — KP-T74 — MS-144 (requires KP-T73)
   As a reader, every later-season Book: page links to its Kindle listing once it is live.
-#### F5.2 Other universes — KP-T75 — MS-144
+#### F5.2 Other universes — KP-T75 — MS-144 (requires Prose PRS-T1384)
 - **S5.2.1 Per-universe listings** — KP-T76 — MS-144 (requires KP-T73)
   As the owner, the panel tracks books from every pressed universe (`ePub\MindAttic\<universe>\<CODE>`, Prose MS-108)
   and the operator lists each with its universe's categories and keywords.
 - **S5.2.2 Universe ASINs recorded** — KP-T77 — MS-144 (requires KP-T76)
   As the owner, every live book in every universe has its ASIN and PublishUrl in Prose for its wiki to link.
 
-### E6. Polish and release 2.0 — KP-T78 — MS-144
-#### F6.1 Polish and release — KP-T79 — MS-144
-- **S6.1.1 Launch-mode parsing tests** — KP-T80 — MS-144 (replaces wont-do KP-T6)
+#### F5.3 KdpPublish 2.0 polish and release — KP-T79 — MS-144 (requires F5.1, F5.2; was bucket epic KP-T78, dissolved)
+- **S5.3.1 Launch-mode parsing tests** — KP-T80 — MS-144 (replaces wont-do KP-T6)
   As a maintainer, argument handling is a tested parser, so a bad argument never starts live automation in the wrong
   mode.
-- **S6.1.2 Run-log formatting tests** — KP-T81 — MS-144 (replaces wont-do KP-T7)
+- **S5.3.2 Run-log formatting tests** — KP-T81 — MS-144 (replaces wont-do KP-T7)
   As a maintainer, `FormatEvent`/`Truncate` are a tested static helper, since that text is the durable run log.
-- **S6.1.3 2.0 docs and owner sign-off** — KP-T82 — MS-144 (requires KP-T80, KP-T81)
+- **S5.3.3 2.0 docs and owner sign-off** — KP-T82 — MS-144 (requires KP-T80, KP-T81)
   As the owner, the docs match the 2.0 app and I sign off one full catalog pass with every pressed book Live and
   linked.
 
@@ -163,6 +166,9 @@ Every one of the 23 GLMZ Series 1 books on sale on Kindle with its ASIN recorded
 - Builds clean with `dotnet build KdpPublish\KdpPublish.csproj -c Release`; tests are NUnit.
 
 ## 6. Interfaces and dependencies
+- **By concern (`docs/ECOSYSTEM.md` §2.1):** credentials — MindAttic.Vault; UI controls — MindAttic.Components.Wpf;
+  documents — MindAttic.Export; notifications — MindAttic.Psst; browser automation — AutoWebNav; shipping — the shared
+  run menu. Product dependency: Prose.Core for the KDP operator (the operator's code lives in Prose, F11.3 PRS-T1409).
 - **Prose / Prose.Core** (vendored in `lib/local-packages`): manifest, KDP store, operator tools; ASINs written back.
 - **AutoWebNav** (vendored): browser automation, live observation, session recording.
 - **MindAttic.Components.Wpf 19.0.0**, **MindAttic.Vault**, **MindAttic.Export** (diagnostic dumps).
@@ -171,11 +177,12 @@ Every one of the 23 GLMZ Series 1 books on sale on Kindle with its ASIN recorded
 
 ## 7. Release sequence
 1. **MS-39 KdpPublish GLMZ Series 1 on Kindle** (active, `docs/RELEASE.md`): epics KP-T26, KP-T43.
-2. **MS-144 KdpPublish 2.0: every pressed book on Kindle** (planned, the finished product): epics KP-T71, KP-T78,
-   ending with the polish-and-release feature KP-T79. It follows Prose's own sequence (MS-107, MS-108) as books are
+2. **MS-144 KdpPublish 2.0: every pressed book on Kindle** (planned, the finished product): epic KP-T71,
+   ending with its polish-and-release feature KP-T79. It follows Prose's own sequence (MS-107, MS-108) as books are
    pressed.
 
 ## 8. Change log
 | Date | Change to scope | Ticket |
 |---|---|---|
 | 2026-11-30 | Specification written from overview, BIBLE, RELEASE, the code and the ticket history; KP-T54 (licensed fonts) added to MS-39; 2.0 milestone MS-144 added as the finished product | MAT-T386 |
+| 2026-11-30 | MAT-T462 source-to-sea pass: 7 renamed (features to capabilities), 1 bucket dissolved (epic KP-T78; KP-T79 now closes KP-T71), 9 requires added (5 cross-repo on Prose), 0 platform re-points (already on AutoWebNav, Vault, Components, Export, Psst) | MAT-T468 |

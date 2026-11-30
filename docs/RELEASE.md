@@ -33,11 +33,11 @@ Each line is also a `tickets milestone check` (build | exists | harness | signof
 ## 4. Epics, in priority order
 | Priority | Epic (ticket) | What it delivers | Features |
 |---|---|---|---|
-| 900 | KP-T26 Series 1 on Kindle | The last Series 1 books on sale, ASINs recorded, wiki linked | KP-T44 Remaining listings (990), KP-T45 Wiki Amazon links (980) |
-| 800 | KP-T43 Trustworthy publishing tool | New listings run unattended, status column tested, one deploy, licence-clean repo | KP-T46 New-listing automation (890), KP-T47 Bookshelf status tests (880), KP-T48 Single deploy on R: (870), KP-T56 Licence-clean repo (860) |
+| 900 | KP-T26 Series 1 on Kindle | The last Series 1 books on sale, ASINs recorded, wiki linked | KP-T44 Every Series 1 book listed (990), KP-T45 Wiki links every book to Kindle (980) |
+| 800 | KP-T43 Trustworthy publishing tool | New listings run unattended, status column tested, one deploy, licence-clean repo | KP-T46 New listings run unattended (890), KP-T47 Bookshelf status trustworthy (880), KP-T48 Installs from the shared run menu (870), KP-T56 Carries only licensed assets (860) |
 
-After this milestone comes MS-144 "KdpPublish 2.0: every pressed book on Kindle" (epics KP-T71 at 700, KP-T78 at
-600), the finished product. The whole product, built and unbuilt, is in `docs/SPEC.md`.
+After this milestone comes MS-144 "KdpPublish 2.0: every pressed book on Kindle" (epic KP-T71 at 700, closed by its
+polish-and-release feature KP-T79; the bucket epic KP-T78 was dissolved by MAT-T468), the finished product. The whole product, built and unbuilt, is in `docs/SPEC.md`.
 
 ## 5. Out of scope (not before this milestone)
 Ideas and systems deliberately left out. A new request that lands here is filed `proposed`, never approved
