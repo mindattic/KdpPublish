@@ -34,20 +34,18 @@ Each line is also a `tickets milestone check` (build | exists | harness | signof
 | Priority | Epic (ticket) | What it delivers | Features |
 |---|---|---|---|
 | 900 | KP-T26 Series 1 on Kindle | The last Series 1 books on sale, ASINs recorded, wiki linked | KP-T44 Remaining listings (990), KP-T45 Wiki Amazon links (980) |
-| 800 | KP-T43 Trustworthy publishing tool | New listings run unattended, status column tested, one deploy | KP-T46 New-listing automation (890), KP-T47 Bookshelf status tests (880), KP-T48 Single deploy on R: (870) |
+| 800 | KP-T43 Trustworthy publishing tool | New listings run unattended, status column tested, one deploy, licence-clean repo | KP-T46 New-listing automation (890), KP-T47 Bookshelf status tests (880), KP-T48 Single deploy on R: (870), KP-T56 Licence-clean repo (860) |
+
+After this milestone comes MS-144 "KdpPublish 2.0: every pressed book on Kindle" (epics KP-T71 at 700, KP-T78 at
+600), the finished product. The whole product, built and unbuilt, is in `docs/SPEC.md`.
 
 ## 5. Out of scope (not before this milestone)
 Ideas and systems deliberately left out. A new request that lands here is filed `proposed`, never approved
 automatically.
-- GLMZ books outside Series 1, and books from other universes — the owner's goal is Series 1.
-- Better covers for CYB1–3 and REN (AI placeholders now, owner uploads later) — content work, not this tool.
-- MindAttic.Log adoption (KP-T14, KP-T32..T34) — a portfolio-wide initiative; the app already writes a durable
-  run log through KdpRunLogService.
-- Test back-fill beyond the bookshelf status mapping and scan parsing: command-line parsing (KP-T6) and run-log
-  formatting (KP-T7).
-- Open-ended sweeps: "run the suite until green" (KP-T11), "/simplify" clean-up (KP-T12), exhaustive bughunt
-  (KP-T38). Real bugs are filed one by one under the feature they touch.
-- Changes to Prose.Core's KDP logic itself — they belong to Prose; this repo only re-vendors the package.
+- GLMZ books outside Series 1, and books from other universes: MS-144 (KP-T71).
+- Launch-mode parsing and run-log formatting tests: MS-144 (KP-T80, KP-T81, replacing KP-T6/KP-T7).
+- Permanent exclusions (covers, MindAttic.Log, open-ended sweeps, Prose.Core's KDP logic, other stores) are on the
+  spec's Never list, `docs/SPEC.md` §2.2.
 
 ## 6. Current verified state
 - Shared run menu adopted; Debug and Release exes deployed at `R:\MindAttic\Apps\KdpPublish` (757d5ae, 26 Nov).
@@ -64,3 +62,5 @@ automatically.
 ## 7. Decision record
 - 2026-11-27 — charter drafted from README/AGENTS.md/git log/tickets; Legion vote: **Approve**, 9 of 9 voters (plurality quorum reached, consensus 1.0); dissent: none.
 - Triage: 18 open (plus this job ticket KP-T42) → done 2 (KP-T13, KP-T40), duplicate 0, wont-do 10 (KP-T3, T6, T7, T11, T12, T14, T32, T33, T34, T38), kept 6 (KP-T26 became epic 1; KP-T35 reworded to The Cabal; KP-T36, KP-T4, KP-T5, KP-T41); new 10 (epic KP-T43, features KP-T44..T48, tasks KP-T49..T52). KP-T41 moved from MAT-T261 to KP-T48. Tree: 2 epics, 5 features, 9 tasks, all approved; MS-39 active with build, exists and signoff checks.
+- 2026-11-30 — MAT-T386 consolidation: 17 open → done 0, superseded 0, wont-do 0, kept 17 (KP-T54, the tracked Amazon
+  Ember fonts, joined MS-39 under new feature KP-T56); spec: built 16, active 9, next milestones 7 stories (MS-144).

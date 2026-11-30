@@ -14,6 +14,12 @@ than a sibling project. See `NuGet.config` for how that's wired, and bump the ve
 `Prose.Core` package under `lib/local-packages/` when Prose.Core changes in a way this
 app needs.
 
+## Scope
+
+The complete product, every epic, feature and story built or still to build, is in [SPEC.md](SPEC.md). The current
+finish line, MS-39 (all 23 GLMZ Series 1 books on Kindle and a trustworthy tool), is in [RELEASE.md](RELEASE.md);
+after it, MS-144 puts every book Prose presses on Kindle and finishes the product.
+
 ## Build & run
 
 ```
