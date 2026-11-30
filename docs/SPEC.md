@@ -158,6 +158,10 @@ Every one of the 23 GLMZ Series 1 books on sale on Kindle with its ASIN recorded
   As the owner, the docs match the 2.0 app and I sign off one full catalog pass with every pressed book Live and
   linked.
 
+### Added by MAT-T477 (owner stories and cross-repo links)
+- **F KP-T83 Announces published books** (epic KP-T71, MS-144)
+  - S KP-T84 Each new listing is announced: requires Relay's outbox (M.RLY-T99); related M.RLY-T101. Given a book goes live on Kindle, when KdpPublish records it, then a book-published message with its ASIN is on the Relay bus and survives a restart.
+
 ## 5. Non-functional requirements
 - Windows desktop only (WPF, WebView2); the KDP login session lives under `%LocalAppData%\MindAttic\KdpPublish\`
   and survives redeploys.
@@ -186,3 +190,4 @@ Every one of the 23 GLMZ Series 1 books on sale on Kindle with its ASIN recorded
 |---|---|---|
 | 2026-11-30 | Specification written from overview, BIBLE, RELEASE, the code and the ticket history; KP-T54 (licensed fonts) added to MS-39; 2.0 milestone MS-144 added as the finished product | MAT-T386 |
 | 2026-11-30 | MAT-T462 source-to-sea pass: 7 renamed (features to capabilities), 1 bucket dissolved (epic KP-T78; KP-T79 now closes KP-T71), 9 requires added (5 cross-repo on Prose), 0 platform re-points (already on AutoWebNav, Vault, Components, Export, Psst) | MAT-T468 |
+| 2026-11-30 | MAT-T477 owner story for Relay adoption | MAT-T477 |
