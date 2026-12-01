@@ -189,5 +189,5 @@ Every one of the 23 GLMZ Series 1 books on sale on Kindle with its ASIN recorded
 | Date | Change to scope | Ticket |
 |---|---|---|
 | 2026-11-30 | Specification written from overview, BIBLE, RELEASE, the code and the ticket history; KP-T54 (licensed fonts) added to MS-39; 2.0 milestone MS-144 added as the finished product | MAT-T386 |
-| 2026-11-30 | MAT-T462 source-to-sea pass: 7 renamed (features to capabilities), 1 bucket dissolved (epic KP-T78; KP-T79 now closes KP-T71), 9 requires added (5 cross-repo on Prose), 0 platform re-points (already on AutoWebNav, Vault, Components, Export, Psst) | MAT-T468 |
+| 2026-11-30 | MAT-T462 single-source pass: 7 renamed (features to capabilities), 1 bucket dissolved (epic KP-T78; KP-T79 now closes KP-T71), 9 requires added (5 cross-repo on Prose), 0 platform re-points (already on AutoWebNav, Vault, Components, Export, Psst) | MAT-T468 |
 | 2026-11-30 | MAT-T477 owner story for Relay adoption | MAT-T477 |
