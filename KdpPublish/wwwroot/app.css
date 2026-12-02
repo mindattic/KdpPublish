@@ -5,120 +5,10 @@
    ported from tools/kdp/kdp-panel.template.js — replaced so this app visually matches the
    portal it drives. */
 
-/* Amazon Ember family — downloaded locally to wwwroot/fonts/ so the app renders correctly
-   offline / without a live connection to kdp.amazon.com's CDN. Full weight/style set as served
-   by the real KDP portal (200/400/500/700, each with an italic). */
-@font-face {
-    font-family: 'Amazon Ember';
-    font-weight: 200;
-    src: url(fonts/AmazonEmber-200.woff2) format("woff2"), url(fonts/AmazonEmber-200.woff) format("woff");
-}
-@font-face {
-    font-family: 'Amazon Ember';
-    font-weight: 200;
-    font-style: italic;
-    src: url(fonts/AmazonEmber-200italic.woff2) format("woff2"), url(fonts/AmazonEmber-200italic.woff) format("woff");
-}
-@font-face {
-    font-family: 'Amazon Ember';
-    src: url(fonts/AmazonEmber-400.woff2) format("woff2"), url(fonts/AmazonEmber-400.woff) format("woff");
-}
-@font-face {
-    font-family: 'Amazon Ember';
-    font-style: italic;
-    src: url(fonts/AmazonEmber-400italic.woff2) format("woff2"), url(fonts/AmazonEmber-400italic.woff) format("woff");
-}
-@font-face {
-    font-family: 'Amazon Ember';
-    font-weight: 500;
-    src: url(fonts/AmazonEmber-500.woff2) format("woff2"), url(fonts/AmazonEmber-500.woff) format("woff");
-}
-@font-face {
-    font-family: 'Amazon Ember';
-    font-weight: 500;
-    font-style: italic;
-    src: url(fonts/AmazonEmber-500italic.woff2) format("woff2"), url(fonts/AmazonEmber-500italic.woff) format("woff");
-}
-@font-face {
-    font-family: 'Amazon Ember';
-    font-weight: 700;
-    src: url(fonts/AmazonEmber-700.woff2) format("woff2"), url(fonts/AmazonEmber-700.woff) format("woff");
-}
-@font-face {
-    font-family: 'Amazon Ember';
-    font-style: italic;
-    font-weight: 700;
-    src: url(fonts/AmazonEmber-700italic.woff2) format("woff2"), url(fonts/AmazonEmber-700italic.woff) format("woff");
-}
-
-/* ******** */
-@font-face {
-    font-family: 'Amazon Ember Modern Display';
-    src: url(fonts/AmazonEmberModernDisplay-400.woff2) format("woff2");
-}
-@font-face {
-    font-family: 'Amazon Ember Modern Display';
-    font-style: italic;
-    src: url(fonts/AmazonEmberModernDisplay-400italic.woff2) format("woff2");
-}
-@font-face {
-    font-family: 'Amazon Ember Modern Display';
-    font-weight: 500;
-    src: url(fonts/AmazonEmberModernDisplay-500.woff2) format("woff2");
-}
-@font-face {
-    font-family: 'Amazon Ember Modern Display';
-    font-weight: 500;
-    font-style: italic;
-    src: url(fonts/AmazonEmberModernDisplay-500italic.woff2) format("woff2");
-}
-@font-face {
-    font-family: 'Amazon Ember Modern Display';
-    font-weight: 700;
-    src: url(fonts/AmazonEmberModernDisplay-700.woff2) format("woff2");
-}
-@font-face {
-    font-family: 'Amazon Ember Modern Display';
-    font-weight: 700;
-    font-style: italic;
-    src: url(fonts/AmazonEmberModernDisplay-700italic.woff2) format("woff2");
-}
-@font-face {
-    font-family: 'Amazon Ember Modern Text';
-    src: url(fonts/AmazonEmberModernText-400.woff2) format("woff2");
-}
-@font-face {
-    font-family: 'Amazon Ember Modern Text';
-    font-style: italic;
-    src: url(fonts/AmazonEmberModernText-400italic.woff2) format("woff2");
-}
-@font-face {
-    font-family: 'Amazon Ember Modern Text';
-    font-weight: 500;
-    src: url(fonts/AmazonEmberModernText-500.woff2) format("woff2");
-}
-@font-face {
-    font-family: 'Amazon Ember Modern Text';
-    font-weight: 500;
-    font-style: italic;
-    src: url(fonts/AmazonEmberModernText-500italic.woff2) format("woff2");
-}
-@font-face {
-    font-family: 'Amazon Ember Modern Text';
-    font-weight: 700;
-    src: url(fonts/AmazonEmberModernText-700.woff2) format("woff2");
-}
-@font-face {
-    font-family: 'Amazon Ember Modern Text';
-    font-weight: 700;
-    font-style: italic;
-    src: url(fonts/AmazonEmberModernText-700italic.woff2) format("woff2");
-}
-
 html, body {
     height: 100%; margin: 0; padding: 0;
     background: #EAEDED; color: #0F1111;
-    font-family: "Amazon Ember", Arial, sans-serif; font-size: 14px; line-height: 20px;
+    font-family: Arial, sans-serif; font-size: 14px; line-height: 20px;
     overflow: hidden;
 }
 
@@ -248,7 +138,7 @@ html, body {
 .ss-modal-header button:hover { color: #0F1111; }
 .ss-modal-body { padding: 10px; overflow-y: auto; }
 .ss-modal-text {
-    white-space: pre-wrap; color: #0F1111; font-family: "Amazon Ember", Arial, sans-serif;
+    white-space: pre-wrap; color: #0F1111; font-family: Arial, sans-serif;
     font-size: 11px; margin: 0;
 }
 .ss-modal-loading { color: #565959; font-size: 11px; }
