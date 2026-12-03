@@ -74,9 +74,9 @@ _Nothing recorded yet._
 | KP-T51 | 2026-11-27 | chore | open | Read the KDP bookshelf and make sure all 23 Series 1 books have Nodes.Asin and PublishUrl (amazon.com/dp/<ASIN>) set in Prose; fix any missing or wrong ones | — |
 | KP-T52 | 2026-11-27 | fix | open | When PRS-T1059 lands in Prose, repack Prose.Core into lib/local-packages, bump the PackageReference, redeploy, and confirm a new listing passes the Content step without hand finishing | — |
 | KP-T53 | 2026-11-29 | feature | closed | Replace the README-rendered GitHub Page with a marketing brochure (.github/brochure.json, shared Agency generator, MAT-T356) | 5ab32fe |
-| KP-T54 | 2026-11-29 | fix | open | Amazon Ember font files are committed to the repo; licence likely forbids redistribution, remove them | — |
+| KP-T54 | 2026-11-29 | fix | closed | Amazon Ember font files are committed to the repo; licence likely forbids redistribution, remove them | df68a69 |
 | KP-T55 | 2026-11-29 | chore | closed | README.md becomes the standard short pointer to the repo's MindAttic docs wiki page; its full content moves to docs/overview.md, the wiki front page (MAT-T355) | — |
-| KP-T56 | 2026-11-30 | feature | open | The repo carries nothing it may not redistribute: the Amazon Ember web fonts are removed and the panel falls back to a free font | — |
+| KP-T56 | 2026-11-30 | feature | closed | The repo carries nothing it may not redistribute: the Amazon Ember web fonts are removed and the panel falls back to a free font | children done |
 | KP-T57 | 2026-11-30 | feature | closed | Built: the WPF control panel beside a live KDP pane, an LLM operator that runs the publishing pass, and a status column read off KDP itself | built: 801d14d, bf759cb, KP-T29..T31 |
 | KP-T58 | 2026-11-30 | feature | closed | Built: control panel (checklist, sign-off, live log) next to a WebView2 pane on kdp.amazon.com, driven by the Prose.Core operator | built: 801d14d, bf759cb |
 | KP-T59 | 2026-11-30 | feature | closed | As the owner, I see every tracked book in a checklist panel beside a live KDP browser pane, sign off a run and follow its log | built: 801d14d (KdpPublish/MainWindow.xaml.cs) |
@@ -103,3 +103,8 @@ _Nothing recorded yet._
 | KP-T80 | 2026-11-30 | feature | open | As a maintainer, App.OnStartup's argument handling is a tested parser (--crawl-categories, --probe-categories, --diagnose default step, --scan-bookshelf, auto-run codes, too-few-args), so a bad argument can never start live automation in the wrong mode | replaces wont-do KP-T6 |
 | KP-T81 | 2026-11-30 | feature | open | As a maintainer, MainWindow.FormatEvent/Truncate move to a static helper with NUnit tests for every OperatorEvent kind and the truncation boundaries, since that text is the durable run log | replaces wont-do KP-T7 |
 | KP-T82 | 2026-11-30 | feature | open | As the owner, docs/overview.md and docs/SPEC.md match the 2.0 app, and I sign off one full catalog pass where every pressed book shows Live with an Amazon link | — |
+| KP-T83 | 2026-11-30 | feature | open | KdpPublish announces each book that goes live on Kindle on the shared Relay bus | — |
+| KP-T84 | 2026-11-30 | feature | open | As the owner, I want every new Kindle listing announced on Relay, so that the wiki and Prose learn of it without polling | — |
+| KP-T85 | 2026-12-03 | chore | open | Commit the regenerated docs/USER_STORIES.md before the workspace reset (MAT-T541) | — |
+| KP-T86 | 2026-12-03 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
+| KP-T87 | 2026-12-03 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
