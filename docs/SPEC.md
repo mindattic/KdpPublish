@@ -27,7 +27,7 @@ linked from its universe wiki, and keeps the panel's status truthful by reading 
 - Respect for KDP's limits (the weekly title-creation limit) and Psst alerts for every status change.
 - Read-only diagnostic launch modes (`--diagnose`, `--scan-bookshelf`, `--crawl-categories`, `--probe-categories`).
 - Publishing every pressed MindAttic book: GLMZ Series 1, later GLMZ seasons, other universes.
-- One deploy on `R:\MindAttic\Apps\KdpPublish` through the shared run menu; NUnit tests for the logic the panel and
+- One deploy on `<Release folder>\KdpPublish` through the shared run menu; NUnit tests for the logic the panel and
   launch modes depend on.
 
 ### 2.2 Never in the product
@@ -100,7 +100,7 @@ The panel, the KDP pane, the operator pass and the truthful status column.
 ### E2. Build, deploy and docs — KP-T66 — built
 #### F2.1 Deploy on R: — KP-T67 — built
 - **S2.1.1 Shared run menu deploy** — KP-T68 — built
-  As the owner, `run.bat` redeploys Debug and Release to `R:\MindAttic\Apps\KdpPublish` and runs either copy.
+  As the owner, `run.bat` redeploys Release to `<Release folder>\KdpPublish` and runs it, or runs Debug from the repo.
   Evidence: 757d5ae, KP-T40.
 - **S2.1.2 Vendored packages restore** — KP-T27 — built. Evidence: 4a977f1.
 - **S2.1.3 Prose.Core matches the Prose database** — KP-T28 — built. Evidence: 455f6f5.

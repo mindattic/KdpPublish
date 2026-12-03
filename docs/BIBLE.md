@@ -41,7 +41,7 @@ LLM operator driving a real KDP browser pane while the owner watches and signs o
   `MainWindow.ShelfWatch.cs` bookshelf re-read; `MainWindow.CreationLimit.cs` weekly limit;
   `WebView2KdpBrowser.cs` the browser adapter).
 - `lib/local-packages/` — vendored Prose.Core, AutoWebNav, MindAttic.* packages (`NuGet.config`).
-- `run.ps1` / `run.bat` — the shared MindAttic run menu; deploys to `R:\MindAttic\Apps\KdpPublish`.
+- `run.ps1` / `run.bat` — the shared MindAttic run menu; deploys Release to `<Release folder>\KdpPublish`.
 
 ### 4.2 Domain model
 - **Book** — one manuscript with a code (e.g. CYB3), a version on disk, a KDP titleId and an ASIN.

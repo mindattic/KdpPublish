@@ -27,9 +27,9 @@ dotnet build KdpPublish\KdpPublish.csproj -c Release
 ```
 
 Deploy and start it with the repo-root `run.ps1` (or a double-click on `run.bat`), the
-MindAttic standard run menu: **1) Redeploy** builds Debug and Release into
-`R:\MindAttic\Apps\KdpPublish\Debug` and `\Release` (stopping a KdpPublish that runs from
-there), **2) Run Debug** starts the Debug copy with any extra arguments, and **3) Run Release**
+MindAttic standard run menu: **1) Redeploy** builds Release and deploys it to
+`<Release folder>\KdpPublish` (`R:\Apps\KdpPublish` here; stopping a KdpPublish that runs from
+there; what `/release` does), **2) Run Debug** builds Debug and runs it from the repo's `bin` with any extra arguments, and **3) Run Release**
 starts the installed Release copy without building. Picks combine: `13` is Deploy & Run. The
 KDP login session lives under `%LocalAppData%\MindAttic\KdpPublish\` and survives redeploys.
 

@@ -15,8 +15,8 @@ store and AutoWebNav.
 
 ## 2. The milestone: KdpPublish GLMZ Series 1 on Kindle {#milestone}
 - **Milestone:** MS-39, "KdpPublish GLMZ Series 1 on Kindle"
-- **Published means:** an internal tool deployed by `run.ps1` to `R:\MindAttic\Apps\KdpPublish\Debug` and
-  `\Release`. What it publishes is public: each GLMZ Series 1 book for sale on Amazon Kindle.
+- **Published means:** an internal tool deployed by `run.ps1` to `<Release folder>\KdpPublish`.
+  What it publishes is public: each GLMZ Series 1 book for sale on Amazon Kindle.
 - **The natural stopping point:** every one of the 23 GLMZ Series 1 books (owner's goal on KP-T26, REN included) is
   on sale on Amazon Kindle with its ASIN recorded in Prose and linked from the GLMZ wiki; a new listing goes
   through the automation without being finished by hand; the bookshelf status mapping and parsing that drive the
@@ -26,7 +26,7 @@ store and AutoWebNav.
 ## 3. Done when (acceptance checks)
 Each line is also a `tickets milestone check` (build | exists | harness | signoff).
 1. build — `KdpPublish\KdpPublish.csproj` (and the new `KdpPublish.Tests`) builds clean on main.
-2. exists — `R:\MindAttic\Apps\KdpPublish\Release\KdpPublish.exe`.
+2. exists — `<Release folder>\KdpPublish\KdpPublish.exe`.
 3. signoff — the owner sees all 23 Series 1 books Live on the KDP bookshelf in the panel, each with an Amazon
    link on https://mindattic.com/glmz/.
 
