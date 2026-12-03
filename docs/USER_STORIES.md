@@ -105,6 +105,6 @@ _Nothing recorded yet._
 | KP-T82 | 2026-11-30 | feature | open | As the owner, docs/overview.md and docs/SPEC.md match the 2.0 app, and I sign off one full catalog pass where every pressed book shows Live with an Amazon link | — |
 | KP-T83 | 2026-11-30 | feature | open | KdpPublish announces each book that goes live on Kindle on the shared Relay bus | — |
 | KP-T84 | 2026-11-30 | feature | open | As the owner, I want every new Kindle listing announced on Relay, so that the wiki and Prose learn of it without polling | — |
-| KP-T85 | 2026-12-03 | chore | open | Commit the regenerated docs/USER_STORIES.md before the workspace reset (MAT-T541) | — |
+| KP-T85 | 2026-12-03 | chore | closed | Commit the regenerated docs/USER_STORIES.md before the workspace reset (MAT-T541) | bc34b8a |
 | KP-T86 | 2026-12-03 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
-| KP-T87 | 2026-12-03 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
+| KP-T87 | 2026-12-03 | chore | closed | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | children done |
