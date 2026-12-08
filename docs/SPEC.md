@@ -185,9 +185,30 @@ Every one of the 23 GLMZ Series 1 books on sale on Kindle with its ASIN recorded
    ending with its polish-and-release feature KP-T79. It follows Prose's own sequence (MS-107, MS-108) as books are
    pressed.
 
+## Electron app
+Owner, 2026-12-07 (MAT-T587): Electron is the UI standard for every MindAttic app; the old UI stays. KdpPublish gets
+`KdpPublish.Electron.exe` on the MindAttic.Components.Electron kit (`@mindattic/electron-*`) over a headless .NET
+`KdpPublish.UiHost` on the NuGet MindAttic.Components.Electron.Host. The WPF `KdpPublish.exe` and the sections above stay
+as they are; Electron becomes the default only after a recorded parity check.
+
+Epic **KP-T91 KdpPublish Electron app** (band 1000). Features in build order:
+
+| Rank | Feature | Stories |
+|---|---|---|
+| 1090 | (a) KP-T92 Headless publishing desk: the desk logic in `MainWindow*.cs` moves into a new `KdpPublish.Core`, hosted by `KdpPublish.UiHost` with a typed Bridge contract | KP-T93 Desk logic runs without WPF; KP-T97 UiHost serves the desk |
+| 1080 | (b) KP-T100 KdpPublish Electron shell: `KdpPublish.Electron` scaffolded on the kit, two-pane window, connects to the UiHost | KP-T101 Shell connects to the desk |
+| 1070 | (c) KP-T102 Desk panel screen: replaces `wwwroot/panel.html` | KP-T103 Checklist, run and log; KP-T105 Import, export, covers, limit |
+| 1060 | (c) KP-T107 KDP browser pane: replaces the KdpBrowser WebView2 and `WebView2KdpBrowser.cs` (persistent Amazon login, CDP automation, Live Observation, session recording) | KP-T108 KDP pane drives publishing |
+| 1050 | (d) KP-T109 Launch modes and window: the `App.xaml.cs` launch modes and window placement (the WPF app has no tray, deep links or single instance, so none are added) | KP-T110 Same launch modes |
+| 1040 | (e) KP-T111 Build and release beside WPF: `run.ps1` and `/release` put the Electron app in `R:\Apps\KdpPublish` beside `KdpPublish.exe` | KP-T122 Release ships both apps |
+| 1030 | (f) KP-T112 Parity check and default: `docs/electron-parity.md` signed off after a real publishing pass, then the run menu defaults to Electron | KP-T113 Recorded parity, then default; KP-T115 SPEC Electron app section |
+
+Every leaf is a level:task of about one commit, verified by build only (`dotnet build`, `npm run build`, `tsc`).
+
 ## 8. Change log
 | Date | Change to scope | Ticket |
 |---|---|---|
 | 2026-11-30 | Specification written from overview, BIBLE, RELEASE, the code and the ticket history; KP-T54 (licensed fonts) added to MS-39; 2.0 milestone MS-144 added as the finished product | MAT-T386 |
 | 2026-11-30 | MAT-T462 single-source pass: 7 renamed (features to capabilities), 1 bucket dissolved (epic KP-T78; KP-T79 now closes KP-T71), 9 requires added (5 cross-repo on Prose), 0 platform re-points (already on AutoWebNav, Vault, Components, Export, Psst) | MAT-T468 |
 | 2026-11-30 | MAT-T477 owner story for Relay adoption | MAT-T477 |
+| 2026-12-07 | Electron app plan: epic KP-T91 (band 1000), features KP-T92, KP-T100, KP-T102, KP-T107, KP-T109, KP-T111, KP-T112 | KP-T116 |
