@@ -2,7 +2,7 @@
 # KdpPublish
 
 <!-- mindattic:showcase -->
-**[&#9654; Watch the tour and see screenshots on mindattic.com](https://mindattic.com/projects/kdppublish/)**
+[![KdpPublish tour](https://mindattic.com/projects/kdppublish/shots/kdppublish-shot-00.jpg)](https://mindattic.com/projects/kdppublish/)
 <!-- /mindattic:showcase -->
 
 WPF desktop app that publishes and republishes books on Amazon KDP: a control panel with a checklist, sign-off and live log next to a real browser pane on kdp.amazon.com, driven by an LLM tool-calling loop over the AutoWebNav browser-automation toolkit.
