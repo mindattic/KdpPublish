@@ -57,6 +57,7 @@
         (function () {
             var entries = [];
             var running = false;
+            var tourMode = false;
 
             function post(msg) { window.chrome.webview.postMessage(msg); }
 
@@ -111,6 +112,7 @@
                     var warn = document.createElement('button');
                     warn.className = 'ss-check-glyph ss-check-warn';
                     warn.textContent = '⚠';
+                    warn.disabled = tourMode;
                     warn.title = 'Live on KDP but held. Automated unpublish isn’t built yet — take it down by hand on kdp.amazon.com, then click this to mark it unpublished locally.';
                     warn.addEventListener('click', function (ev) {
                         ev.stopPropagation();
@@ -134,6 +136,7 @@
                 var toggle = document.createElement('button');
                 toggle.className = 'ss-check-toggle' + (e.readyToPublish ? ' ss-check-toggle-on' : '');
                 toggle.textContent = e.readyToPublish ? '●' : '○';
+                toggle.disabled = tourMode;
                 toggle.title = e.readyToPublish
                     ? 'Signed off — included in the next sequential pass. Click to hold it back.'
                     : 'Held back — a pass skips it. Click to sign it off for the next pass.';
@@ -246,7 +249,7 @@
 
                 var startBtn = document.getElementById('btn-start');
                 startBtn.textContent = running ? 'Running…' : '▶ Run Sequential Pass';
-                startBtn.disabled = running || entries.length === 0;
+                startBtn.disabled = tourMode || running || entries.length === 0;
             }
 
             document.getElementById('btn-import-json').addEventListener('click', function () {
@@ -316,6 +319,12 @@
                     var el = document.getElementById('creation-limit');
                     el.textContent = text || '';
                     el.style.display = text ? 'block' : 'none';
+                },
+                onTour: function () {
+                    tourMode = true;
+                    document.getElementById('btn-import-json').disabled = true;
+                    document.getElementById('btn-export-json').disabled = true;
+                    document.getElementById('shelf-checked').textContent = 'Demo mode: sample books, not connected to KDP';
                 },
                 onRunState: function (isRunning) {
                     running = isRunning;

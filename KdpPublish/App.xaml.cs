@@ -47,6 +47,13 @@ public partial class App : Application
         // The KDP store (machine-local SQLite): apply migrations and, on the very first run, the
         // one-time import of the legacy JSON files. Started here, awaited by MainWindow before it
         // builds the first manifest, so the window can open while it runs.
+        // `--tour`: sample books only, never connects to KDP (MainWindow.Tour.cs).
+        if (e.Args.Contains("--tour"))
+        {
+            new MainWindow(tour: true).Show();
+            return;
+        }
+
         StoreReady = Services.GetRequiredService<Prose.Core.Kdp.KdpStore>().EnsureReadyAsync();
 
         // Optional: `--crawl-categories <NodeCode> <level0> [level1] [...]` — a one-off, read-only

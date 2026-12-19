@@ -80,6 +80,7 @@ public partial class MainWindow : Window
     private readonly string? probeCategoriesNodeCode;
     private readonly (string NodeCode, string Step)? diagnoseRequest;
     private readonly bool scanBookshelf;
+    private readonly bool tour;
     private bool crawlTriggered;
     private bool diagnoseTriggered;
     private bool scanBookshelfTriggered;
@@ -90,9 +91,10 @@ public partial class MainWindow : Window
     private const int PanelDebugPort = 9368;
     private const int BoardDebugPort = 9369;
 
-    public MainWindow(string[]? autoRunCodes = null, (string NodeCode, int? MaxDepth, string[] StartPath)? crawlCategories = null, string? probeCategoriesNodeCode = null, (string NodeCode, string Step)? diagnoseRequest = null, bool scanBookshelf = false)
+    public MainWindow(string[]? autoRunCodes = null, (string NodeCode, int? MaxDepth, string[] StartPath)? crawlCategories = null, string? probeCategoriesNodeCode = null, (string NodeCode, string Step)? diagnoseRequest = null, bool scanBookshelf = false, bool tour = false)
     {
         InitializeComponent();
+        this.tour = tour;
         this.autoRunCodes = autoRunCodes is { Length: > 0 } ? autoRunCodes.ToHashSet() : null;
         this.crawlCategories = crawlCategories;
         this.probeCategoriesNodeCode = probeCategoriesNodeCode;
@@ -116,7 +118,7 @@ public partial class MainWindow : Window
 #endif
 
         _ = InitializeControlPanelAsync();
-        _ = InitializeKdpBrowserAsync();
+        _ = tour ? InitializeKdpBrowserTourAsync() : InitializeKdpBrowserAsync();
     }
 
     private async Task InitializeControlPanelAsync()
@@ -526,6 +528,11 @@ public partial class MainWindow : Window
 
         try
         {
+            if (tour)
+            {
+                await OnTourMessageAsync(action, msg);
+                return;
+            }
             switch (action)
             {
                 case "ready":
