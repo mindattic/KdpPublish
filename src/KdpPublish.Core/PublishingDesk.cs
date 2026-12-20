@@ -9,19 +9,24 @@ namespace KdpPublish.Core;
 
 /// <summary>
 /// The publishing desk without its window: the manifest the panel's table shows (with what KDP's
-/// own bookshelf and this session's pass say about each book), sign-off, covers and JSON
-/// import/export. A front end (the WPF desk, the Electron UiHost) listens to <see cref="Changed"/>
-/// and <see cref="Log"/> and shows them.
+/// own bookshelf and this session's pass say about each book), sign-off, covers, JSON
+/// import/export, the reconcile pass and the shelf watch. A front end (the WPF desk, the Electron
+/// UiHost) hands it the KDP pane as <see cref="Browser"/>, listens to <see cref="Changed"/> and
+/// <see cref="Log"/>, and shows them.
 /// </summary>
-public sealed class PublishingDesk(IServiceProvider services, Func<Task> storeReady)
+public sealed partial class PublishingDesk(IServiceProvider services, Func<Task> storeReady)
 {
     public static readonly JsonSerializerOptions JsonOpts = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     /// <summary>Slice names raised by <see cref="Changed"/>.</summary>
     public const string ManifestSlice = "manifest";
     public const string LimitSlice = "limit";
+    public const string RunStateSlice = "run-state";
+    public const string ShelfCheckedSlice = "shelf-checked";
 
-    /// <summary>A slice of the desk's state changed: <see cref="ManifestSlice"/> or <see cref="LimitSlice"/>.</summary>
+    /// <summary>A slice of the desk's state changed: <see cref="ManifestSlice"/>, <see cref="LimitSlice"/>,
+    /// <see cref="RunStateSlice"/> (<see cref="IsRunning"/>) or <see cref="ShelfCheckedSlice"/>
+    /// (<see cref="ShelfCheckedText"/>).</summary>
     public event Action<string>? Changed;
 
     /// <summary>A line for the panel log (unstamped).</summary>
@@ -50,7 +55,17 @@ public sealed class PublishingDesk(IServiceProvider services, Func<Task> storeRe
 
     private T Get<T>() where T : notnull => services.GetRequiredService<T>();
 
-    private void Say(string line) => Log?.Invoke(line);
+    /// <summary>Raises <see cref="Log"/>, mirrored first to the durable run log while a pass runs,
+    /// so a terminal or DB query can follow a run even if the panel update hangs.</summary>
+    private void Say(string line)
+    {
+        if (currentRunId is Guid rid && runLog != null)
+            _ = runLog.LogAsync(rid, line);
+        Log?.Invoke(line);
+    }
+
+    /// <summary>A front end's own line for the panel log, mirrored to the run log like the desk's.</summary>
+    public void Post(string line) => Say(line);
 
     /// <summary>Waits for the KDP store's startup migration / first-run import and reports what it
     /// holds, or why it failed, in the panel log.</summary>
@@ -185,7 +200,8 @@ public sealed class PublishingDesk(IServiceProvider services, Func<Task> storeRe
         var other => other,
     };
 
-    /// <summary>Rebuilds the manifest and its table rows, then raises the manifest and limit slices.</summary>
+    /// <summary>Rebuilds the manifest and its table rows, raises the manifest and limit slices, then
+    /// announces what KDP's status changes were.</summary>
     public async Task RefreshManifestAsync()
     {
         manifest = await Get<KdpManifestService>().BuildAsync(KdpManifestService.FindRepoRoot());
@@ -251,5 +267,6 @@ public sealed class PublishingDesk(IServiceProvider services, Func<Task> storeRe
         Changed?.Invoke(ManifestSlice);
         Changed?.Invoke(LimitSlice);
         Say($"Loaded manifest — {manifest.Count} tracked, {manifest.Count(e => e.NeedsRepublish)} outdated.");
+        await AnnounceShelfChangesAsync();
     }
 }

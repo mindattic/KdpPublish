@@ -31,8 +31,6 @@ namespace KdpPublish;
 /// </summary>
 public partial class MainWindow : Window
 {
-    private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-
     // Diagnostic dumps (tools/kdp/*.json): the name is computed exactly and a re-run replaces it.
     private static readonly ArtifactOptions DumpArtifact = new() { Existing = ExistingArtifact.Overwrite, SanitizeName = false };
 
@@ -42,7 +40,7 @@ public partial class MainWindow : Window
     /// <summary>The manifest, bookshelf ground truth, sign-off, covers and JSON import/export
     /// (KdpPublish.Core); this window shows what it raises.</summary>
     private readonly PublishingDesk desk = new(App.Services, () => App.StoreReady);
-    private IKdpBrowser? kdpBrowser;
+    private WebView2KdpBrowser? kdpBrowser;
     /// <summary>Live Observation (AutoWebNav): a CDP port per pane, registered with this PID in
     /// %LocalAppData%\MindAttic\AutoWebNav\instances, so awn-observe (AutoWebNav/tools) can attach
     /// to this running instance and report what it is doing. See README "Observing a live run".</summary>
@@ -54,20 +52,14 @@ public partial class MainWindow : Window
     /// time when the window closes. Replaced the old Spectator Mode button.</summary>
     private readonly SessionRecording sessionRecording = new("KdpPublish");
 
-    private bool shelfScanBusy;
-
-    private CancellationTokenSource? runCts;
-
     /// <summary>Gates the board address bar's Back/Forward/Reload/typed-navigate/Home — nothing
     /// else stops a manual navigation from racing an in-flight reconciliation run or the idle
     /// bookshelf scan.</summary>
     private string? NavigationBlockReason =>
-        runCts is not null ? "Navigation is locked while a reconciliation run is in progress."
-        : shelfScanBusy ? "Navigation is locked while the bookshelf is being scanned."
+        desk.IsRunning ? "Navigation is locked while a reconciliation run is in progress."
+        : desk.ShelfScanBusy ? "Navigation is locked while the bookshelf is being scanned."
         : null;
 
-    private KdpRunLogService? runLog;
-    private Guid? currentRunId;
     private readonly HashSet<string>? autoRunCodes;
     private bool autoRunTriggered;
     private readonly (string NodeCode, int? MaxDepth, string[] StartPath)? crawlCategories;
@@ -95,7 +87,7 @@ public partial class MainWindow : Window
         this.diagnoseRequest = diagnoseRequest;
         this.scanBookshelf = scanBookshelf;
 
-        desk.Log += line => _ = PostLogAsync(line);
+        desk.Log += line => _ = ShowLogAsync(line);
         desk.Changed += slice => _ = OnDeskChangedAsync(slice);
 
         // "KdpPublish - PID: n" — which running instance an observer is attached to, at a glance.
@@ -194,7 +186,10 @@ public partial class MainWindow : Window
         KdpBrowser.CoreWebView2.Navigate("https://kdp.amazon.com/en_US/bookshelf");
 
         kdpBrowser = new WebView2KdpBrowser(KdpBrowser.CoreWebView2);
-        StartShelfWatch();
+        desk.Browser = kdpBrowser;
+        // The normal interactive/auto-run window only; the diagnostic modes drive the pane themselves.
+        if (!scanBookshelf && crawlCategories == null && probeCategoriesNodeCode == null && diagnoseRequest == null)
+            _ = desk.StartShelfWatchAsync();
 
         if (crawlCategories != null && !crawlTriggered)
         {
@@ -545,11 +540,11 @@ public partial class MainWindow : Window
                         // up rather than aborting on a kdpBrowser==null race.
                         for (var i = 0; i < 50 && kdpBrowser == null; i++)
                             await Task.Delay(200);
-                        _ = RunReconcilePassAsync(autoRunCodes);
+                        _ = desk.RunReconcilePassAsync(autoRunCodes);
                     }
                     break;
                 case "run-pass":
-                    _ = RunReconcilePassAsync();
+                    _ = desk.RunReconcilePassAsync();
                     break;
                 case "mark-unpublished":
                     var unpublishCodes = msg!["codes"]!.AsArray().Select(n => n!.GetValue<string>()).ToHashSet();
@@ -585,21 +580,21 @@ public partial class MainWindow : Window
     /// </summary>
     private async Task RefreshShelfAsync()
     {
-        if (kdpBrowser == null || runCts != null || shelfScanBusy) return;
-        shelfScanBusy = true;
+        if (kdpBrowser == null || desk.IsRunning || desk.ShelfScanBusy) return;
+        desk.ShelfScanBusy = true;
         try
         {
             await Task.Delay(1500);   // the bookshelf table renders after NavigationCompleted
-            if (runCts != null) return;
+            if (desk.IsRunning) return;
             if (await EnsureFiftyPerPageAsync()) await Task.Delay(3500);
-            if (runCts != null) return;
+            if (desk.IsRunning) return;
             if (await ScanShelfAsync()) await desk.RefreshManifestAsync();
         }
         catch (Exception ex)
         {
             await PostLogAsync($"⚠ Bookshelf read failed: {ex.Message}");
         }
-        finally { shelfScanBusy = false; }
+        finally { desk.ShelfScanBusy = false; }
     }
 
     /// <summary>True when it changed the page size (the table then reloads). Opening the AUI
@@ -612,7 +607,7 @@ public partial class MainWindow : Window
         {
             // A run can start mid-wait (RefreshShelfAsync only checks between steps); the operator
             // drives this same page, so never change its page size under it.
-            if (runCts != null) return false;
+            if (desk.IsRunning) return false;
             var present = await kdpBrowser!.EvalAsync(
                 "document.getElementById('refreshedbookshelftable-records-per-page-dropdown') ? 'yes' : 'no'", CancellationToken.None);
             if (present.Contains("yes")) break;
@@ -635,7 +630,7 @@ public partial class MainWindow : Window
             """;
         for (var attempt = 0; attempt < 5; attempt++)
         {
-            if (runCts != null) return false;
+            if (desk.IsRunning) return false;
             var result = await kdpBrowser!.EvalAsync(SetFifty, CancellationToken.None);
             if (result.Contains("done")) return attempt > 0;
             if (result.Contains("missing")) return false;
@@ -660,32 +655,33 @@ public partial class MainWindow : Window
     /// </summary>
     private async Task<bool> ScanShelfAsync()
     {
-        // One parser for this and the once-a-minute background read (MainWindow.ShelfWatch.cs).
+        // One parser for this and the once-a-minute background read (PublishingDesk.ShelfWatch.cs).
         // It walks each title set, so rows without edit links (In review, Publishing) count too.
-        var rows = await ReadLiveShelfAsync();
+        var rows = await desk.ReadLiveShelfAsync();
         if (rows.Count == 0) return false;
         desk.ApplyShelfRows(rows);
-        await SetShelfCheckedAsync();
+        desk.MarkShelfChecked();
         await PostLogAsync($"Read {rows.Count} ebook(s) off the KDP bookshelf: {rows.Count(r => r.Label == "Live")} Live, " +
                            $"{rows.Count(r => r.Label == "Draft")} Draft, {rows.Count(r => r.Label is not ("Live" or "Draft"))} other.");
         return true;
     }
 
-    /// <summary>Shows a slice the desk changed: the manifest table (then announces what KDP's
-    /// status changes were), or the creation-limit banner.</summary>
-    private async Task OnDeskChangedAsync(string slice)
+    /// <summary>Shows a slice the desk changed: the manifest table, the creation-limit banner, the
+    /// run state or when KDP was last checked.</summary>
+    private Task OnDeskChangedAsync(string slice) => slice switch
     {
-        if (slice == PublishingDesk.ManifestSlice)
-        {
-            // json becomes a JS string ARGUMENT here — encode it as a JS string literal (the page's
-            // onManifest does JSON.parse on it), not inline it as a JS object literal.
-            var jsArg = JsonSerializer.Serialize(desk.ManifestRows.ToJsonString());
-            await TryExecuteScriptAsync(ControlPanel.CoreWebView2, $"window.ssPanel.onManifest({jsArg})");
-            await AnnounceShelfChangesAsync();
-        }
-        else if (slice == PublishingDesk.LimitSlice)
-            await SendCreationLimitAsync();
-    }
+        // json becomes a JS string ARGUMENT here — encode it as a JS string literal (the page's
+        // onManifest does JSON.parse on it), not inline it as a JS object literal.
+        PublishingDesk.ManifestSlice => TryExecuteScriptAsync(ControlPanel.CoreWebView2,
+            $"window.ssPanel.onManifest({JsonSerializer.Serialize(desk.ManifestRows.ToJsonString())})"),
+        PublishingDesk.LimitSlice => TryExecuteScriptAsync(ControlPanel.CoreWebView2,
+            $"window.ssPanel.onCreationLimit && window.ssPanel.onCreationLimit({JsonSerializer.Serialize(desk.CreationLimit.Banner())})"),
+        PublishingDesk.RunStateSlice => TryExecuteScriptAsync(ControlPanel.CoreWebView2,
+            $"window.ssPanel.onRunState({(desk.IsRunning ? "true" : "false")})"),
+        PublishingDesk.ShelfCheckedSlice => TryExecuteScriptAsync(ControlPanel.CoreWebView2,
+            $"window.ssPanel.onShelfChecked && window.ssPanel.onShelfChecked({JsonSerializer.Serialize(desk.ShelfCheckedText)})"),
+        _ => Task.CompletedTask,
+    };
 
     /// <summary>
     /// A hung/orphaned WebView2 browser process (e.g. left behind by a previously force-killed
@@ -727,167 +723,19 @@ public partial class MainWindow : Window
         await ControlPanel.CoreWebView2.ExecuteScriptAsync($"window.ssPanel.onCoverImage({jsCode}, {jsData})");
     }
 
-    /// <summary>
-    /// The "▶ Run Sequential Pass" action: sweeps the whole roster (or, if
-    /// <paramref name="onlyCodes"/> is given — the CLI auto-run convenience — just those codes),
-    /// in manifest order, via <see cref="KdpReconcileService"/>. Replaced the old subset-driven
-    /// RunSelectedAsync/RunSelectedCoreAsync: there is no ephemeral "selected" concept left to
-    /// pass in — every signed-off book is visited and either confirmed or fixed every pass.
-    /// </summary>
-    private async Task RunReconcilePassAsync(IReadOnlySet<string>? onlyCodes = null)
+    /// <summary>A line of this window's own for the panel log; the desk mirrors it to the run log
+    /// while a pass runs and raises it back through <see cref="ShowLogAsync"/>.</summary>
+    private Task PostLogAsync(string line)
     {
-        if (kdpBrowser == null)
-        {
-            await PostLogAsync("⚠ KDP browser pane isn't ready yet — wait for it to finish loading and try again.");
-            return;
-        }
-
-        // One run at a time: the button only disables after a script round-trip, so a second
-        // click could start a second run driving the same browser pane.
-        if (runCts != null)
-        {
-            await PostLogAsync("⚠ A run is already in progress.");
-            return;
-        }
-        runCts = new CancellationTokenSource();
-        try
-        {
-            await RunReconcilePassCoreAsync(onlyCodes, runCts.Token);
-        }
-        catch (Exception ex)
-        {
-            // Fired and forgotten by its callers, so an exception here was swallowed silently.
-            await PostLogAsync($"⚠ The run stopped: {ex.Message}");
-        }
-        finally
-        {
-            // Always leave the panel usable: a manifest or run-log failure used to leave it on
-            // "Running…" with Start disabled until the app was restarted.
-            if (currentRunId is Guid finishedRun && runLog != null)
-            {
-                try { await runLog.FinishRunAsync(finishedRun); } catch { /* the run log is advisory */ }
-            }
-            currentRunId = null;
-            await SetRunningAsync(false);
-            runCts.Dispose();
-            runCts = null;
-        }
+        desk.Post(line);
+        return Task.CompletedTask;
     }
 
-    private async Task RunReconcilePassCoreAsync(IReadOnlySet<string>? onlyCodes, CancellationToken ct)
-    {
-        await SetRunningAsync(true);
-
-        var toRun = onlyCodes == null ? desk.Manifest : desk.Manifest.Where(e => onlyCodes.Contains(e.Code)).ToList();
-
-        runLog = App.Services.GetRequiredService<KdpRunLogService>();
-        currentRunId = runLog.StartRun(KdpManifestService.FindRepoRoot(), toRun.Select(e => e.Code).ToHashSet());
-
-        var reconcileService = App.Services.GetRequiredService<KdpReconcileService>();
-        // RunReconcilePassAsync refuses to start before the pane exists, so this cannot be null here.
-        var ctx = new KdpOperatorContext { Browser = kdpBrowser ?? throw new InvalidOperationException("KDP browser pane is not ready.") };
-        await PostLogAsync($"Starting sequential pass: {toRun.Count} book(s) in the roster.");
-
-        var outcomes = new Dictionary<string, BookOutcome>(StringComparer.OrdinalIgnoreCase);
-        var cancelled = false;
-        var waitingForLimit = new List<string>();
-        // One book at a time (the reconcile service walks its list in order anyway), so KDP's
-        // weekly title-creation limit can stop just the book that hit it and the pass can skip
-        // every later book that would need a new title (KP-T30).
-        foreach (var book in toRun)
-        {
-            if (ct.IsCancellationRequested) { cancelled = true; break; }
-
-            if (CreationLimit.NeedsNewTitle(book) && desk.CreationLimit.Active() is not null)
-            {
-                if (book.ReadyToPublish) waitingForLimit.Add(book.Code);
-                continue;
-            }
-
-            using var bookCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            var watch = CreationLimit.NeedsNewTitle(book) ? WatchForCreationLimitAsync(book.Code, bookCts) : Task.FromResult(false);
-            var hitLimit = false;
-            try
-            {
-                await foreach (var (code, evt) in reconcileService.RunAsync([book], ctx, desk.GroundTruthByCode, bookCts.Token))
-                {
-                    Track(outcomes, code, evt);
-                    await PostLogAsync(FormatEvent(code, evt));
-                }
-            }
-            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-            {
-                // The watcher stopped this book; reported below.
-            }
-            catch (OperationCanceledException)
-            {
-                cancelled = true;
-                await PostLogAsync("Pass cancelled.");
-                break;
-            }
-            finally
-            {
-                bookCts.Cancel();   // ends the watcher
-                hitLimit = await watch;
-            }
-            if (hitLimit)
-            {
-                var problem = "KDP's weekly title-creation limit was reached";
-                Track(outcomes, book.Code, new OperatorEvent.Error(problem));
-                await PostLogAsync($"{book.Code}: ⚠ {problem} — stopped; it will be created after the reset.");
-            }
-        }
-        if (waitingForLimit.Count > 0 && desk.CreationLimit.Active() is { } l)
-            await PostLogAsync($"Waiting for KDP's weekly title-creation limit to reset ({CreationLimit.FormatReset(l)}): " +
-                               $"{string.Join(", ", waitingForLimit)} need a new title and were skipped.");
-        await AnnounceRunOutcomesAsync(outcomes, toRun, cancelled);
-        await SendCreationLimitAsync();
-
-        // Re-pull the manifest once at the end (every book was already visited in sequence above;
-        // a per-book refresh isn't needed since the pass itself already reflects each confirm/
-        // publish/skip as it goes via the log) so the panel's checkmarks/ground-truth columns
-        // reflect this run's results.
-        await desk.RefreshManifestAsync();
-        await PostLogAsync(KdpRunLogFormat.FinishedMessage);
-
-        // KDP's statuses move right after a run (Draft -> In review): re-read the bookshelf now
-        // instead of up to a minute later. runCts is still set here, so do it once it clears.
-        _ = Dispatcher.InvokeAsync(async () =>
-        {
-            for (var i = 0; i < 20 && runCts != null; i++) await Task.Delay(500);
-            await BackgroundShelfRefreshAsync();
-        });
-    }
-
-    private async Task PostLogAsync(string line)
+    private async Task ShowLogAsync(string line)
     {
         var stamped = $"[{DateTime.Now:HH:mm:ss}] {line}";
         Console.WriteLine(stamped);
-
-        // Durable mirror FIRST, before touching the UI at all — a terminal/DB query must be able
-        // to follow a run even if the WebView2 panel update below hangs or fails (see
-        // TryExecuteScriptAsync remarks). Previously this ran only after the UI update returned,
-        // so a stuck ExecuteScriptAsync call silently swallowed the durable log entry too, not
-        // just the on-screen line.
-        if (currentRunId is Guid rid && runLog != null)
-            _ = runLog.LogAsync(rid, line);
-
         var jsArg = JsonSerializer.Serialize(stamped);
         await TryExecuteScriptAsync(ControlPanel.CoreWebView2, $"window.ssPanel.onLog({jsArg})");
     }
-
-    private async Task SetRunningAsync(bool running)
-        => await TryExecuteScriptAsync(ControlPanel.CoreWebView2, $"window.ssPanel.onRunState({(running ? "true" : "false")})");
-
-    private static string FormatEvent(string code, OperatorEvent evt) => evt switch
-    {
-        OperatorEvent.AssistantText t => $"{code}: {t.Text}",
-        OperatorEvent.ToolStarted s => $"{code}: → {s.Name}({Truncate(s.ArgsJson, 120)})",
-        OperatorEvent.ToolCompleted c => $"{code}: {(c.IsError ? "✗" : "✓")} {c.Name} → {Truncate(c.ResultJson, 160)}",
-        OperatorEvent.Error e => $"{code}: ⚠ {e.Message}",
-        OperatorEvent.Info i => $"{code}: {i.Message}",
-        _ => $"{code}: {evt}",
-    };
-
-    private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max] + "…";
 }

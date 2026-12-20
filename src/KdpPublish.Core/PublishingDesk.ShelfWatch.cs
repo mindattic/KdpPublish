@@ -1,11 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
-using System.Windows.Threading;
-using KdpPublish.Core;
-using Prose.Core.Services;
-using Prose.Core.Services.Operator;
 
-namespace KdpPublish;
+namespace KdpPublish.Core;
 
 /// <summary>
 /// Keeps the panel honest about what actually happened on KDP, and tells the person (KP-T29):
@@ -19,9 +15,17 @@ namespace KdpPublish;
 ///   and a text to the owner's phone). Set KDPPUBLISH_NO_PSST=1 to keep it to the log.</item>
 /// </list>
 /// </summary>
-public partial class MainWindow
+public sealed partial class PublishingDesk
 {
-    private readonly DispatcherTimer shelfTimer = new() { Interval = TimeSpan.FromMinutes(1) };
+    /// <summary>How often the shelf watch re-reads the bookshelf.</summary>
+    public TimeSpan ShelfWatchInterval { get; init; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>True while a bookshelf read is going; the front end sets it around its own scan of
+    /// the live page, so the watch and a run never race it.</summary>
+    public bool ShelfScanBusy { get; set; }
+
+    /// <summary>"KDP checked HH:mm" after the last bookshelf read, for the panel header.</summary>
+    public string? ShelfCheckedText { get; private set; }
 
     /// <summary>Each tracked book's last-seen KDP status and ASIN, by Code; null until the first
     /// bookshelf read after the manifest loaded (that read only seeds it, so startup is silent).</summary>
@@ -81,51 +85,57 @@ public partial class MainWindow
         "\nt = t.replace(/<script type=\"text\\/html\">/g, '').replace(/<\\/script>/g, '');" +
         "\nreturn JSON.stringify(parseShelf(new DOMParser().parseFromString(t, 'text/html'))); })";
 
-    /// <summary>Started once the KDP pane exists, for the normal interactive/auto-run window only.</summary>
-    private void StartShelfWatch()
+    /// <summary>Re-reads the bookshelf every <see cref="ShelfWatchInterval"/> until
+    /// <paramref name="ct"/> ends. Started once the KDP pane exists; runs on the caller's context.</summary>
+    public async Task StartShelfWatchAsync(CancellationToken ct = default)
     {
-        if (scanBookshelf || crawlCategories != null || probeCategoriesNodeCode != null || diagnoseRequest != null) return;
-        shelfTimer.Tick += async (_, _) => await BackgroundShelfRefreshAsync();
-        shelfTimer.Start();
+        using var timer = new PeriodicTimer(ShelfWatchInterval);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+                await BackgroundShelfRefreshAsync();
+        }
+        catch (OperationCanceledException) { }
     }
 
     private async Task BackgroundShelfRefreshAsync()
     {
-        if (kdpBrowser == null || runCts != null || shelfScanBusy) return;
-        if (!(KdpBrowser.CoreWebView2?.Source ?? "").StartsWith("https://kdp.amazon.com/", StringComparison.OrdinalIgnoreCase)) return;
-        shelfScanBusy = true;
+        if (Browser == null || IsRunning || ShelfScanBusy) return;
+        if (!Browser.CurrentUrl.StartsWith("https://kdp.amazon.com/", StringComparison.OrdinalIgnoreCase)) return;
+        ShelfScanBusy = true;
         try
         {
-            var args = JsonSerializer.Serialize(new { expression = FetchShelfScript, awaitPromise = true, returnByValue = true });
-            var resultJson = await KdpBrowser.CoreWebView2.CallDevToolsProtocolMethodAsync("Runtime.evaluate", args);
-            using var doc = JsonDocument.Parse(resultJson);
-            if (doc.RootElement.TryGetProperty("exceptionDetails", out _)) return;   // signed out, offline: try next minute
-            var value = doc.RootElement.GetProperty("result").GetProperty("value").GetString() ?? "[]";
+            var value = await Browser.EvaluatePromiseAsync(FetchShelfScript, CancellationToken.None);
+            if (value == null) return;   // signed out, offline: try next minute
             var rows = JsonSerializer.Deserialize<List<ShelfRow>>(value, JsonOpts) ?? [];
-            if (rows.Count == 0 || runCts != null) return;
+            if (rows.Count == 0 || IsRunning) return;
 
-            var changed = desk.ApplyShelfRows(rows);
-            await SetShelfCheckedAsync();
-            if (changed) await desk.RefreshManifestAsync();
+            var changed = ApplyShelfRows(rows);
+            MarkShelfChecked();
+            if (changed) await RefreshManifestAsync();
         }
         catch (Exception ex)
         {
             Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] ⚠ background bookshelf read failed: {ex.Message}");
         }
-        finally { shelfScanBusy = false; }
+        finally { ShelfScanBusy = false; }
     }
 
     /// <summary>Reads the live bookshelf page (the pane is on it). Returns the parsed rows.</summary>
-    private async Task<List<ShelfRow>> ReadLiveShelfAsync()
+    public async Task<List<ShelfRow>> ReadLiveShelfAsync()
     {
-        var json = await kdpBrowser!.EvalAsync(LiveShelfScript, CancellationToken.None);
+        var json = await RequireBrowser().EvalAsync(LiveShelfScript, CancellationToken.None);
         // EvalAsync hands back the script's string; tolerate it arriving JSON-quoted as well.
         if (json.StartsWith('"')) json = JsonDocument.Parse(json).RootElement.GetString() ?? "[]";
         return JsonSerializer.Deserialize<List<ShelfRow>>(json, JsonOpts) ?? [];
     }
 
-    private Task SetShelfCheckedAsync() => TryExecuteScriptAsync(ControlPanel.CoreWebView2,
-        $"window.ssPanel.onShelfChecked && window.ssPanel.onShelfChecked({JsonSerializer.Serialize($"KDP checked {DateTime.Now:HH:mm}")})");
+    /// <summary>Stamps <see cref="ShelfCheckedText"/> after a bookshelf read and raises its slice.</summary>
+    public void MarkShelfChecked()
+    {
+        ShelfCheckedText = $"KDP checked {DateTime.Now:HH:mm}";
+        Changed?.Invoke(ShelfCheckedSlice);
+    }
 
     /// <summary>
     /// After every table refresh: compares each book's KDP status and ASIN with the last read and
@@ -133,11 +143,11 @@ public partial class MainWindow
     /// </summary>
     private async Task AnnounceShelfChangesAsync()
     {
-        if (desk.Manifest.Count == 0 || !desk.HasShelf) return;
+        if (manifest.Count == 0 || !HasShelf) return;
         var now = new Dictionary<string, (string? Label, string? Asin)>(StringComparer.OrdinalIgnoreCase);
-        foreach (var e in desk.Manifest)
+        foreach (var e in manifest)
         {
-            var row = desk.ShelfRowFor(e);
+            var row = ShelfRowFor(e);
             now[e.Code] = (row?.Label, row?.Asin ?? e.Asin);
         }
 
@@ -146,7 +156,7 @@ public partial class MainWindow
         if (previous == null) return;
 
         var lines = new List<string>();
-        foreach (var e in desk.Manifest)
+        foreach (var e in manifest)
         {
             var (label, asin) = now[e.Code];
             if (!previous.TryGetValue(e.Code, out var was)) continue;
@@ -160,52 +170,6 @@ public partial class MainWindow
         if (lines.Count > 0) await NotifyAsync("KDP: " + string.Join("; ", lines));
     }
 
-    /// <summary>What a run did to one book, gathered from its operator events.</summary>
-    private sealed class BookOutcome
-    {
-        public bool Attempted;
-        public bool Published;
-        public string? Problem;
-        public string? LastText;
-    }
-
-    private static void Track(Dictionary<string, BookOutcome> outcomes, string code, OperatorEvent evt)
-    {
-        if (!outcomes.TryGetValue(code, out var o)) outcomes[code] = o = new BookOutcome();
-        switch (evt)
-        {
-            case OperatorEvent.ToolStarted:
-                o.Attempted = true;
-                break;
-            case OperatorEvent.ToolCompleted c when c.Name == "mark_published" && !c.IsError
-                                                   && c.ResultJson.Contains("\"Ok\":true", StringComparison.OrdinalIgnoreCase):
-                o.Published = true;
-                break;
-            case OperatorEvent.Error err:
-                o.Problem = err.Message;
-                break;
-            case OperatorEvent.AssistantText t:
-                o.LastText = t.Text;
-                break;
-        }
-    }
-
-    /// <summary>One notification for the whole run: which books went to KDP and which did not, and why.</summary>
-    private async Task AnnounceRunOutcomesAsync(Dictionary<string, BookOutcome> outcomes, IReadOnlyList<KdpManifestEntry> roster, bool cancelled)
-    {
-        var lines = new List<string>();
-        foreach (var (code, o) in outcomes)
-        {
-            if (!o.Attempted && o.Problem == null) continue;   // confirmed or skipped: nothing happened to it
-            var title = roster.FirstOrDefault(e => e.Code == code)?.Title ?? code;
-            lines.Add(o.Published
-                ? $"{title} submitted to KDP"
-                : $"{title} NOT published: {Shorten(o.Problem ?? o.LastText ?? "stopped without publishing", 140)}");
-        }
-        if (cancelled) lines.Add("(pass cancelled)");
-        if (lines.Count > 0) await NotifyAsync("KDP run: " + string.Join("; ", lines));
-    }
-
     private static string Shorten(string s, int max)
     {
         s = string.Join(' ', s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
@@ -213,9 +177,9 @@ public partial class MainWindow
     }
 
     /// <summary>The panel log always; plus a Psst push (sound + text) unless KDPPUBLISH_NO_PSST=1.</summary>
-    private async Task NotifyAsync(string message)
+    public async Task NotifyAsync(string message)
     {
-        await PostLogAsync("🔔 " + message);
+        Say("🔔 " + message);
         if (Environment.GetEnvironmentVariable("KDPPUBLISH_NO_PSST") == "1") return;
         try
         {
@@ -223,17 +187,17 @@ public partial class MainWindow
             psi.ArgumentList.Add("test");
             psi.ArgumentList.Add(Shorten(message, 600));
             using var p = Process.Start(psi);
-            if (p == null) { await PostLogAsync("⚠ Push notification not sent: psst did not start."); return; }
+            if (p == null) { Say("⚠ Push notification not sent: psst did not start."); return; }
             var stderr = p.StandardError.ReadToEndAsync();
             _ = p.StandardOutput.ReadToEndAsync();
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
             try { await p.WaitForExitAsync(timeout.Token); }
-            catch (OperationCanceledException) { try { p.Kill(); } catch { } await PostLogAsync("⚠ Push notification timed out (psst)."); return; }
-            if (p.ExitCode != 0) await PostLogAsync($"⚠ Push notification failed (psst exit {p.ExitCode}): {Shorten(await stderr, 200)}");
+            catch (OperationCanceledException) { try { p.Kill(); } catch { } Say("⚠ Push notification timed out (psst)."); return; }
+            if (p.ExitCode != 0) Say($"⚠ Push notification failed (psst exit {p.ExitCode}): {Shorten(await stderr, 200)}");
         }
         catch (Exception ex)
         {
-            await PostLogAsync($"⚠ Push notification not sent: {ex.Message} (is MindAttic.Psst on PATH?)");
+            Say($"⚠ Push notification not sent: {ex.Message} (is MindAttic.Psst on PATH?)");
         }
     }
 }
