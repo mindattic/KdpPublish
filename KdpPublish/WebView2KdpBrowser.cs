@@ -31,7 +31,18 @@ public class WebView2KdpBrowser : IKdpBrowserView
         surface = new WebView2BrowserSurface(core, setZoom: null, installToolkit: false);
     }
 
-    public void Navigate(string url) => core.Navigate(url);
+    public async Task NavigateAsync(string url, TimeSpan timeout)
+    {
+        var navDone = new TaskCompletionSource();
+        void OnNav(object? s, CoreWebView2NavigationCompletedEventArgs e) => navDone.TrySetResult();
+        core.NavigationCompleted += OnNav;
+        try
+        {
+            core.Navigate(url);
+            await Task.WhenAny(navDone.Task, Task.Delay(timeout));
+        }
+        finally { core.NavigationCompleted -= OnNav; }
+    }
 
     /// <summary>Through the DevTools protocol's Runtime.evaluate, which can await a promise (a
     /// background fetch); ExecuteScriptAsync cannot.</summary>

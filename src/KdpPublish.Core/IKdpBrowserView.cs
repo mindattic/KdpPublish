@@ -8,8 +8,9 @@ namespace KdpPublish.Core;
 /// </summary>
 public interface IKdpBrowserView : IKdpBrowser
 {
-    /// <summary>Loads <paramref name="url"/> in the pane.</summary>
-    void Navigate(string url);
+    /// <summary>Loads <paramref name="url"/> in the pane; completes when the navigation finishes or
+    /// <paramref name="timeout"/> passes, whichever is first.</summary>
+    Task NavigateAsync(string url, TimeSpan timeout);
 
     /// <summary>Evaluates <paramref name="expression"/> without navigating, awaiting it when it is a
     /// promise, and returns its string value; null when the expression threw (signed out, offline).</summary>
