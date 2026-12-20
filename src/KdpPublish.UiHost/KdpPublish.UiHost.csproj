@@ -14,6 +14,10 @@
     <PackageReference Include="MindAttic.Components.Electron.Host" Version="5.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\KdpPublish.Core\KdpPublish.Core.csproj" />
+  </ItemGroup>
+
   <!-- Contract\*.g.cs are generated from the Electron app's contract.ts (mindattic-contract) before each build. -->
   <Target Name="GenerateContract" BeforeTargets="BeforeBuild" Inputs="$(ElectronApp)\contract.ts" Outputs="Contract\KdpPublish.Contract.g.cs;Contract\KdpPublish.Methods.g.cs">
     <Error Condition="!Exists('$(ContractGenerator)')" Text="Run npm install in $(ElectronApp) first: the contract is generated with its mindattic-contract." />
