@@ -1,0 +1,112 @@
+---
+layer: plan
+status: living
+ticket: KP-T128
+---
+# KdpPublish: Electron port, callers and inventory
+
+The desk `KdpPublish.exe` (project `KdpPublish/KdpPublish.csproj`: a WPF window holding two WebView2 panes, the control
+panel `wwwroot/panel.html` on `https://kdppublish.local/` and the live KDP browser pane under a kit `AddressBar`)
+becomes `KdpPublish.Electron.exe` with its backend `resources\backend\KdpPublish.UiHost.exe` (MAT-T732,
+`mindattic-agent-standard/docs/ELECTRON-STANDARD.md`). It is a shape-B app: the panel's own HTML/JS moves over during
+the shell swap, and the WebView2 messages below become contract calls. The KDP pane becomes a main-process web view
+driven over the Bridge (`kdp.*` requests, KP-T119/KP-T120).
+
+Searched on 2026-12-19: the workspace `D:\Projects\MindAttic` with `rg --no-ignore-vcs` (build output, `node_modules`,
+ticket dumps, generated portfolio/waterfall docs and `_recovery` scratch left out), `R:\Apps` shortcuts,
+`%APPDATA%\MindAttic` and `%LOCALAPPDATA%\MindAttic` (Launcher settings, Scheduler jobs), Auto.GamePlay's TourGroup.
+
+## Callers
+
+| Caller | Where | What it uses | Verdict |
+|---|---|---|---|
+| Auto.GamePlay TourGroup entry `KdpPublish` | `Auto.GamePlay/tours/mindattic.tourgroup.json:640-661` | `kind: "app"`, `exe: "KdpPublish.exe"`, `args: ["--tour"]`, `softwareRender: true`, stops `▤`, `modal-close`, `🖼` (table below) | **repointed**: `kind: "electron"`, `exe: "KdpPublish.Electron.exe"`, `softwareRender` dropped, the two glyph stops renamed to the new ids (a task in Auto.GamePlay, filed with the Release feature KP-T111) |
+| Start-menu shortcut `R:\Apps\MindAttic Apps\KdpPublish.lnk` | target `R:\Apps\KdpPublish\KdpPublish.exe`, made by `mindattic-agent-standard/shared/refresh-shortcuts.ps1:64` from run.ps1's `Exe` | the exe name | **kept**: regenerated once run.ps1's override says `Exe = 'KdpPublish.Electron.exe'` (KP-T123, this repo) |
+| run.ps1 override | `run.ps1:44` | `Exe = 'KdpPublish.exe'` | **repointed** in this repo: `.agent/publish.json` `kind: electron` with `beside` `KdpPublish/KdpPublish.csproj` until parity, override `Exe = 'KdpPublish.Electron.exe'` (KP-T123) |
+| Auto.WebNav Live Observation (`awn-observe`) | `KdpPublish/MainWindow.xaml.cs:46,91-92,131,153`; `Auto.WebNav/AutoWebNav.WebView2/LiveObservation.cs:44-59`; `Auto.WebNav/docs/overview.md:131` | app name `KdpPublish` in `%LOCALAPPDATA%\MindAttic\AutoWebNav\instances\*.json`, panes `panel` (CDP 9368) and `board` (CDP 9369), window title `KdpPublish - PID: n`, `window.__awnObserve` (`panel.html:344-356`) | **kept**: Main registers the same app name and pane names with the Electron renderer's and KDP view's CDP endpoints, the panel keeps `window.__awnObserve` (KP-T120) |
+| Auto.WebNav session recording | `KdpPublish/MainWindow.xaml.cs:52,187`; `MindAttic.Export/MindAttic.Export/Artifacts/ArtifactWriter.cs:211` | `KdpPublish-session-<stamp>.autowebnav-recording.json` in Downloads | **kept**: the KDP pane's recording moves with the CDP automation (KP-T120); the file name stays |
+| MindAttic.Psst | `KdpPublish/MainWindow.ShelfWatch.cs:250-271` | the app runs `psst` (outbound) unless `KDPPUBLISH_NO_PSST=1` | **kept**: the UiHost runs it, the variable keeps its name |
+| KDP store and repo files | `KdpPublish/App.xaml.cs:57`, `MainWindow.xaml.cs:245,324,471` (`KdpManifestService.FindRepoRoot`, `tools/kdp/*.json`) | Prose.Core `KdpStore` (machine-local SQLite) and dumps under the repo's `tools/kdp/` | **kept**: Core code, hosted by the UiHost |
+| WebView2 user data | `KdpPublish/MainWindow.xaml.cs:128,150`, `MainWindow.Tour.cs:38-40` | `%LOCALAPPDATA%\MindAttic\KdpPublish\ControlPanelWebView2`, `\WebView2` (the Amazon sign-in), `\TourWebView2` | **kept** for the WPF app until it is deleted. The Electron KDP view uses its own persistent partition, so the owner signs in to KDP once more there; nothing else reads these folders |
+| MindAttic.Launcher | `MindAttic.Launcher/MindAttic.Launcher/Services/ProjectCompanionService.cs:75` | a comment naming KdpPublish's deploy layout | **kept**: no code path |
+| Convergence.Game run.ps1 | `Convergence.Game/tools/run.ps1:6` | a comment naming KdpPublish's run.ps1 as a model | **kept**: no code path |
+| mindattic.com project page | `MindAttic.Web/mindattic.com/projects/projects.json:212-217`, `projects/kdppublish/index.htm` | title and GitHub link, no exe | **kept** |
+
+Not found anywhere: named pipes, mutexes (WPF allows several desks; Electron adds the kit's single-instance lock, and
+a second `KdpPublish.Electron.exe CODE1,CODE2` hands its argv to the first), an `x://` protocol, app-bus source names,
+MindAttic.Scheduler jobs, Orchestrator or live Launcher settings entries. No **shim** is needed: no compiled binary
+names `KdpPublish.exe`.
+
+## Command-line switches
+
+All are parsed in `KdpPublish/App.xaml.cs` and each opens the window in a mode. In Electron they go to
+`KdpPublish.Electron.exe` through `createApp({ launch })` and are forwarded to the UiHost (KP-T121); none is headless.
+
+| Switch | Where | What it does | Electron |
+|---|---|---|---|
+| `--tour` | `App.xaml.cs:51-55`, `MainWindow.Tour.cs` | five sample books, the KDP pane shows a local "Demo mode" page, every action but cover preview is disabled; never connects to KDP | `launchInfo().tour`, `MINDATTIC_TOUR=1` for the UiHost, which serves the same sample books (KP-T124 stays green) |
+| `CODE1,CODE2` (argv[0]) | `App.xaml.cs:110-111`, `MainWindow.xaml.cs:538-552` | auto-runs the sequential pass for those codes once the manifest loads | `launch` maps a bare comma list to the run; on a second launch the first window runs it |
+| `--diagnose <CODE> [details\|content\|pricing]` | `App.xaml.cs:85-90` | read-only DOM snapshot of a book's KDP page to `tools/kdp/diagnose-*.json` | forwarded; the snapshot runs through `kdp.*` |
+| `--scan-bookshelf` | `App.xaml.cs:98-102` | reads every bookshelf row's real status to `tools/kdp/bookshelf-scan-*.json` | forwarded |
+| `--crawl-categories <CODE> [maxDepth] <level0> [level1 ...]` | `App.xaml.cs:65-73` | read-only walk of KDP's Categories modal, saved to the store and `tools/kdp/category-tree-<slug>.json` | forwarded |
+| `--probe-categories <CODE>` | `App.xaml.cs:74-78` | read-only probe of the Categories modal | forwarded |
+
+Environment: `KDPPUBLISH_NO_PSST=1` (`MainWindow.ShelfWatch.cs:254`). Debug-only keys: F11 panel dev tools, F10 KDP
+pane dev tools (`MainWindow.xaml.cs:113-117`); Electron's dev build has its own.
+
+## Ids a tour names
+
+The panel is already HTML (`KdpPublish/wwwroot/panel.html`), so its ids carry over as they are. The two glyph-only
+row buttons have no id and are clicked by their glyph text; they get stable ids.
+
+| Stop | Element | Kept as |
+|---|---|---|
+| `▤` | first row's notes button (`panel.html:199-203`, text `▤`, title `View description.txt`, no id) | new id `notes-<CODE>` per row (tour stop `notes-LTH`); accessible name `View description.txt` |
+| `🖼` | first row's cover button (`panel.html:204-208`, text `🖼`, title `Preview cover.jpg`, no id) | new id `cover-<CODE>` per row (tour stop `cover-LTH`); accessible name `Preview cover.jpg` |
+| `modal-close` | `#modal-close` (`panel.html:49`) | same id |
+
+Other ids the script uses and that stay: `counts`, `shelf-checked`, `creation-limit`, `loading`, `main-body`,
+`btn-import-json`, `btn-export-json`, `rows`, `btn-start`, `log`, `modal-backdrop`, `modal-title`, `modal-body`.
+The KDP pane's `BoardAddressBar` (`MainWindow.xaml:26`) is a kit `AddressBar`; no stop, test or doc names it or
+`ControlPanel` / `KdpBrowser`.
+
+## Windows and views
+
+| File | Lines | Notes |
+|---|---|---|
+| `KdpPublish/MainWindow.xaml` | 34 | two columns: `ControlPanel` WebView2 (560 px) and the KDP pane (`BoardAddressBar` over `KdpBrowser`); title `KdpPublish` (shown as `KdpPublish - PID: n`), `Width="1600" Height="1400"`, `Left="0" Top="0"`, no min size |
+| `KdpPublish/App.xaml` | 11 | merges `MindAttic.Components.Wpf` `Theme.xaml` |
+| `KdpPublish/wwwroot/panel.html` | 362 | header counts and shelf check, creation-limit banner, Import/Export JSON, the checklist table, Run Sequential Pass, log, notes/cover modal |
+| `KdpPublish/wwwroot/app.css` | 145 | own styles; moves to the kit's CSS class contract and tokens |
+
+`createApp({ window: { width: 1600, height: 1400 } })`, title `KdpPublish`. WPF sets no minimum, so none is set; the
+panel column stays 560 px wide beside the KDP view.
+
+## Panel to host messages (become contract calls)
+
+The panel posts `{ action, ... }` with `window.chrome.webview.postMessage` (`panel.html:62`); `OnControlPanelMessage`
+(`MainWindow.xaml.cs:522-582`) dispatches them, or `OnTourMessageAsync` (`MainWindow.Tour.cs:60`) in `--tour`.
+
+| `action` | Sent from | Payload | Host side |
+|---|---|---|---|
+| `ready` | `panel.html:358` | none | opens the store, pushes the manifest, starts a command-line auto-run |
+| `run-pass` | `panel.html:262` | none | `RunReconcilePassAsync` (`:890`) |
+| `mark-unpublished` | `panel.html:119` | `codes` | `MarkUnpublishedAsync` (`:1022`) |
+| `get-cover` | `panel.html:294` | `code` | `SendCoverImageAsync` (`:865`) |
+| `sign-off`, `hold` | `panel.html:145` | `codes` | `SetSignOffAsync` (`:604`) |
+| `import-json` | `panel.html:256` | none | `ImportJsonAsync` (`:615`) |
+| `export-json` | `panel.html:259` | none | `ExportJsonAsync` (`:625`) |
+
+## Host to panel calls (become state, results and events)
+
+The host runs `window.ssPanel.<fn>(...)` through `TryExecuteScriptAsync` (`MainWindow.xaml.cs:838`).
+
+| Function | Pushed from | Becomes |
+|---|---|---|
+| `onManifest(json)` | `MainWindow.xaml.cs:823`, `MainWindow.Tour.cs:84` | state path `kdppublish.manifest` |
+| `onLog(line)` | `MainWindow.xaml.cs:1044`, `MainWindow.Tour.cs:85,96` | state path `kdppublish.log` (appended) |
+| `onRunState(bool)` | `MainWindow.xaml.cs:1048` | state path `kdppublish.run` |
+| `onShelfChecked(text)` | `MainWindow.ShelfWatch.cs:162-163` | state path `kdppublish.shelf` |
+| `onCreationLimit(text)` | `MainWindow.CreationLimit.cs:141-142` | state path `kdppublish.limit` |
+| `onTour()` | `MainWindow.Tour.cs:83` | dropped: the renderer reads `launchInfo().tour` |
+| `onCoverImage(code, dataUri)` | `MainWindow.xaml.cs:880`, `MainWindow.Tour.cs:91-92` | the result of the cover call |
