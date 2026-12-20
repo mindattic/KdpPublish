@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using System.Windows.Threading;
+using KdpPublish.Core;
 using Prose.Core.Services;
 using Prose.Core.Services.Operator;
 
@@ -21,15 +22,10 @@ namespace KdpPublish;
 public partial class MainWindow
 {
     private readonly DispatcherTimer shelfTimer = new() { Interval = TimeSpan.FromMinutes(1) };
-    private string? lastShelfSignature;
 
     /// <summary>Each tracked book's last-seen KDP status and ASIN, by Code; null until the first
     /// bookshelf read after the manifest loaded (that read only seeds it, so startup is silent).</summary>
     private Dictionary<string, (string? Label, string? Asin)>? lastShelfStateByCode;
-
-    /// <summary>Bookshelf rows by normalized title: the only way to place a book whose row has no
-    /// edit links yet (In review, Publishing), which carry no titleId.</summary>
-    private ILookup<string, ShelfRow> shelfByTitle = Array.Empty<ShelfRow>().ToLookup(r => r.Title);
 
     /// <summary>
     /// Parses KDP's bookshelf from a document — the live page or one fetched in the background
@@ -108,9 +104,9 @@ public partial class MainWindow
             var rows = JsonSerializer.Deserialize<List<ShelfRow>>(value, JsonOpts) ?? [];
             if (rows.Count == 0 || runCts != null) return;
 
-            var changed = ApplyShelfRows(rows);
+            var changed = desk.ApplyShelfRows(rows);
             await SetShelfCheckedAsync();
-            if (changed) await RefreshManifestAsync();
+            if (changed) await desk.RefreshManifestAsync();
         }
         catch (Exception ex)
         {
@@ -128,37 +124,6 @@ public partial class MainWindow
         return JsonSerializer.Deserialize<List<ShelfRow>>(json, JsonOpts) ?? [];
     }
 
-    /// <summary>Takes a fresh bookshelf read as the table's ground truth. True when it differs
-    /// from the previous read (so the table needs re-rendering).</summary>
-    private bool ApplyShelfRows(List<ShelfRow> rows)
-    {
-        var signature = JsonSerializer.Serialize(rows.OrderBy(r => r.Title, StringComparer.Ordinal).ThenBy(r => r.TitleId, StringComparer.Ordinal));
-        var changed = signature != lastShelfSignature;
-        lastShelfSignature = signature;
-
-        shelfByTitleId = rows.Where(r => !string.IsNullOrEmpty(r.TitleId))
-            .GroupBy(r => r.TitleId, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-        shelfByAsin = rows.Where(r => !string.IsNullOrEmpty(r.Asin)).GroupBy(r => r.Asin!, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-        shelfByTitle = rows.ToLookup(r => TitleKey(r.Title));
-        return changed;
-    }
-
-    /// <summary>"Neon & Rust: A GLMZ Novella | Rook #2" and "Neon & Rust" are the same book.</summary>
-    private static string TitleKey(string title) =>
-        title.Split(':', '|')[0].Trim().ToLowerInvariant();
-
-    /// <summary>A same-titled row, preferring the most-published one (KDP keeps old drafts of a
-    /// title alongside its live listing).</summary>
-    private ShelfRow? ShelfRowByTitle(string title) =>
-        shelfByTitle[TitleKey(title)].OrderBy(r => r.Label switch
-        {
-            "Live" or "Live Updates publishing" or "Live Updates in review" => 0,
-            "In review" or "In Review" or "Publishing" => 1,
-            _ => 2,
-        }).FirstOrDefault();
-
     private Task SetShelfCheckedAsync() => TryExecuteScriptAsync(ControlPanel.CoreWebView2,
         $"window.ssPanel.onShelfChecked && window.ssPanel.onShelfChecked({JsonSerializer.Serialize($"KDP checked {DateTime.Now:HH:mm}")})");
 
@@ -168,11 +133,11 @@ public partial class MainWindow
     /// </summary>
     private async Task AnnounceShelfChangesAsync()
     {
-        if (lastManifest.Count == 0 || shelfByTitleId.Count + shelfByAsin.Count == 0) return;
+        if (desk.Manifest.Count == 0 || !desk.HasShelf) return;
         var now = new Dictionary<string, (string? Label, string? Asin)>(StringComparer.OrdinalIgnoreCase);
-        foreach (var e in lastManifest)
+        foreach (var e in desk.Manifest)
         {
-            var row = ShelfRowFor(e);
+            var row = desk.ShelfRowFor(e);
             now[e.Code] = (row?.Label, row?.Asin ?? e.Asin);
         }
 
@@ -181,7 +146,7 @@ public partial class MainWindow
         if (previous == null) return;
 
         var lines = new List<string>();
-        foreach (var e in lastManifest)
+        foreach (var e in desk.Manifest)
         {
             var (label, asin) = now[e.Code];
             if (!previous.TryGetValue(e.Code, out var was)) continue;

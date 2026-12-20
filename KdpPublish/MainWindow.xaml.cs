@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Input;
 using AutoWebNav;
 using AutoWebNav.WebView2;
+using KdpPublish.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Web.WebView2.Core;
 using MindAttic.Export.Artifacts;
@@ -38,7 +39,9 @@ public partial class MainWindow : Window
     private static Task WriteDumpAsync(string path, string content) =>
         ArtifactWriter.WriteTextAsync(Path.GetDirectoryName(path)!, Path.GetFileName(path), content, DumpArtifact);
 
-    private List<KdpManifestEntry> lastManifest = new();
+    /// <summary>The manifest, bookshelf ground truth, sign-off, covers and JSON import/export
+    /// (KdpPublish.Core); this window shows what it raises.</summary>
+    private readonly PublishingDesk desk = new(App.Services, () => App.StoreReady);
     private IKdpBrowser? kdpBrowser;
     /// <summary>Live Observation (AutoWebNav): a CDP port per pane, registered with this PID in
     /// %LocalAppData%\MindAttic\AutoWebNav\instances, so awn-observe (AutoWebNav/tools) can attach
@@ -51,16 +54,7 @@ public partial class MainWindow : Window
     /// time when the window closes. Replaced the old Spectator Mode button.</summary>
     private readonly SessionRecording sessionRecording = new("KdpPublish");
 
-    /// <summary>What KDP's own bookshelf says about each ebook, by titleId and by ASIN, from the
-    /// last idle visit to it — ground truth for the table's status column. See ScanShelfAsync.</summary>
-    private Dictionary<string, ShelfRow> shelfByTitleId = new(StringComparer.OrdinalIgnoreCase);
-    private Dictionary<string, ShelfRow> shelfByAsin = new(StringComparer.OrdinalIgnoreCase);
     private bool shelfScanBusy;
-
-    /// <summary>What the sequential reconciliation pass actually read off KDP's Content page for
-    /// each book it visited, keyed by Code — ground truth for the panel's checkmark, same
-    /// per-run-only lifetime as shelfByTitleId/shelfByAsin. See RunReconcilePassAsync.</summary>
-    private readonly Dictionary<string, KdpReconcileService.GroundTruthResult> groundTruthByCode = new(StringComparer.OrdinalIgnoreCase);
 
     private CancellationTokenSource? runCts;
 
@@ -100,6 +94,9 @@ public partial class MainWindow : Window
         this.probeCategoriesNodeCode = probeCategoriesNodeCode;
         this.diagnoseRequest = diagnoseRequest;
         this.scanBookshelf = scanBookshelf;
+
+        desk.Log += line => _ = PostLogAsync(line);
+        desk.Changed += slice => _ = OnDeskChangedAsync(slice);
 
         // "KdpPublish - PID: n" — which running instance an observer is attached to, at a glance.
         Title = observation.WindowTitle;
@@ -536,8 +533,8 @@ public partial class MainWindow : Window
             switch (action)
             {
                 case "ready":
-                    await EnsureStoreAsync();
-                    await RefreshManifestAsync();
+                    await desk.EnsureStoreAsync();
+                    await desk.RefreshManifestAsync();
                     if (autoRunCodes != null && !autoRunTriggered)
                     {
                         autoRunTriggered = true;
@@ -556,7 +553,7 @@ public partial class MainWindow : Window
                     break;
                 case "mark-unpublished":
                     var unpublishCodes = msg!["codes"]!.AsArray().Select(n => n!.GetValue<string>()).ToHashSet();
-                    await MarkUnpublishedAsync(unpublishCodes);
+                    await desk.MarkUnpublishedAsync(unpublishCodes);
                     break;
                 case "get-cover":
                     var coverCode = msg!["code"]!.GetValue<string>();
@@ -565,13 +562,13 @@ public partial class MainWindow : Window
                 case "sign-off":
                 case "hold":
                     var gateCodes = msg!["codes"]!.AsArray().Select(n => n!.GetValue<string>()).ToHashSet();
-                    await SetSignOffAsync(gateCodes, ready: action == "sign-off");
+                    await desk.SetSignOffAsync(gateCodes, ready: action == "sign-off");
                     break;
                 case "import-json":
-                    await ImportJsonAsync();
+                    await desk.ImportJsonAsync();
                     break;
                 case "export-json":
-                    await ExportJsonAsync();
+                    await desk.ExportJsonAsync();
                     break;
             }
         }
@@ -580,58 +577,6 @@ public partial class MainWindow : Window
             await PostLogAsync($"⚠ Control panel message '{action}' failed: {ex.Message}");
         }
     }
-
-    /// <summary>Waits for the KDP store's startup migration / first-run import (App.StoreReady)
-    /// and reports what it holds, or why it failed, in the panel log.</summary>
-    private async Task EnsureStoreAsync()
-    {
-        try
-        {
-            await App.StoreReady;
-            var status = await App.Services.GetRequiredService<KdpStore>().GetStatusAsync();
-            var firstRun = status.Imports.FirstOrDefault(i => i.Kind == KdpImportKind.FirstRun);
-            await PostLogAsync($"KDP store {KdpPaths.ResolveDbPath()} — {status.Counts}." +
-                               (firstRun == null ? " (First-run JSON import not done yet: tools/kdp/title-ids.json not found.)" : ""));
-        }
-        catch (Exception ex)
-        {
-            await PostLogAsync($"⚠ KDP store failed to open: {ex.Message}");
-        }
-    }
-
-    /// <summary>The panel's Sign Off / Hold buttons — the human publish gate that creating or
-    /// deleting a book's .publish marker file used to be.</summary>
-    private async Task SetSignOffAsync(HashSet<string> codes, bool ready)
-    {
-        if (codes.Count == 0) return;
-        var changed = await App.Services.GetRequiredService<KdpStore>().SetSignOffAsync(codes, ready, "kdppublish");
-        await PostLogAsync($"{(ready ? "Signed off" : "Held back")} {changed} book(s): {string.Join(", ", codes)}");
-        await RefreshManifestAsync();
-    }
-
-    /// <summary>"Import JSON": merges tools/kdp (title-ids.json, category trees, logs, and any
-    /// publish-markers/ folder an export left there) into the KDP store — the same as
-    /// <c>prose --kdp-import</c>.</summary>
-    private async Task ImportJsonAsync()
-    {
-        var from = KdpPaths.ResolveToolsDir();
-        var counts = await App.Services.GetRequiredService<KdpJsonTransfer>().ImportAsync(new KdpImportRequest { FromDir = from });
-        await PostLogAsync($"Imported JSON from {from}: {counts}.");
-        await RefreshManifestAsync();
-    }
-
-    /// <summary>"Export JSON": writes the KDP store out as JSON in the original shapes to a new
-    /// folder under %LocalAppData% — the same as <c>prose --kdp-export</c>.</summary>
-    private async Task ExportJsonAsync()
-    {
-        var to = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "MindAttic", "Prose", "kdp-export", DateTime.Now.ToString("yyyyMMdd-HHmmss"));
-        var counts = await App.Services.GetRequiredService<KdpJsonTransfer>().ExportAsync(new KdpExportRequest { ToDir = to });
-        await PostLogAsync($"Exported JSON to {to}: {counts}.");
-    }
-
-    /// <summary>One ebook row as KDP's own bookshelf shows it right now.</summary>
-    private sealed record ShelfRow(string TitleId, string? Asin, string Title, string? Label, string? Stage, string? LiveState);
 
     /// <summary>
     /// On an idle bookshelf visit: switch to 50 rows per page (so nearly every book is on one
@@ -648,7 +593,7 @@ public partial class MainWindow : Window
             if (runCts != null) return;
             if (await EnsureFiftyPerPageAsync()) await Task.Delay(3500);
             if (runCts != null) return;
-            if (await ScanShelfAsync()) await RefreshManifestAsync();
+            if (await ScanShelfAsync()) await desk.RefreshManifestAsync();
         }
         catch (Exception ex)
         {
@@ -719,111 +664,27 @@ public partial class MainWindow : Window
         // It walks each title set, so rows without edit links (In review, Publishing) count too.
         var rows = await ReadLiveShelfAsync();
         if (rows.Count == 0) return false;
-        ApplyShelfRows(rows);
+        desk.ApplyShelfRows(rows);
         await SetShelfCheckedAsync();
         await PostLogAsync($"Read {rows.Count} ebook(s) off the KDP bookshelf: {rows.Count(r => r.Label == "Live")} Live, " +
                            $"{rows.Count(r => r.Label == "Draft")} Draft, {rows.Count(r => r.Label is not ("Live" or "Draft"))} other.");
         return true;
     }
 
-    /// <summary>The book's row on the bookshelf: by ASIN first (stable for a published book), then
-    /// by titleId — the KDP store's titleId has been seen to go stale (TWD/TWU/PXL, 2026-10-04).</summary>
-    private ShelfRow? ShelfRowFor(KdpManifestEntry e)
+    /// <summary>Shows a slice the desk changed: the manifest table (then announces what KDP's
+    /// status changes were), or the creation-limit banner.</summary>
+    private async Task OnDeskChangedAsync(string slice)
     {
-        var asin = e.Asin ?? e.LocalPublishMarker?.Asin;
-        if (!string.IsNullOrEmpty(asin) && shelfByAsin.TryGetValue(asin, out var byAsin)) return byAsin;
-        if (!string.IsNullOrEmpty(e.KdpTitleId) && shelfByTitleId.TryGetValue(e.KdpTitleId, out var byId)) return byId;
-        // In review / Publishing rows have no edit links, so no titleId: place them by title.
-        return string.IsNullOrWhiteSpace(e.Title) ? null : ShelfRowByTitle(e.Title);
-    }
-
-    /// <summary>The table's status from what KDP itself shows, when the book is on the bookshelf;
-    /// otherwise the manifest's own computation. "Live" with a newer version on disk is still
-    /// "Outdated" — live, but behind.</summary>
-    private static string StatusFromShelf(ShelfRow row, KdpManifestEntry e) => row.Label switch
-    {
-        "Live" => e.NeedsRepublish ? "Outdated" : "Published",
-        "Live Updates publishing" or "Live Updates in review" or "In review" or "In Review" or "Publishing" => "Publishing",
-        "Draft" when row.LiveState == "HAS_BEEN_LIVE" => "Draft (was live)",
-        "Draft" => "Draft",
-        null => e.PublicationStatus,
-        var other => other,
-    };
-
-    private async Task RefreshManifestAsync()
-    {
-        var manifestService = App.Services.GetRequiredService<KdpManifestService>();
-        lastManifest = await manifestService.BuildAsync(KdpManifestService.FindRepoRoot());
-        // The panel gets each entry plus what the bookshelf says: publicationStatus is replaced by
-        // KDP's own status when the book was found there, and kdpStatus carries KDP's raw label.
-        var limit = ActiveCreationLimit();
-        var rows = new System.Text.Json.Nodes.JsonArray();
-        foreach (var e in lastManifest)
+        if (slice == PublishingDesk.ManifestSlice)
         {
-            var node = JsonSerializer.SerializeToNode(e, JsonOpts)!.AsObject();
-            groundTruthByCode.TryGetValue(e.Code, out var ground);
-            if (ShelfRowFor(e) is { } row)
-            {
-                var status = StatusFromShelf(row, e);
-                string? note = null;
-                // Live, and the manifest calls it Outdated only because no publish of ours was ever
-                // confirmed (no marker): nobody knows which version is up. Say so instead of
-                // asserting Outdated; a pass reads the live file and settles it (KP-T31).
-                if (status == "Outdated" && e.LocalPublishMarker?.PublishedAtUtc == null && ground == null)
-                {
-                    status = "Live (unchecked)";
-                    note = "Live on KDP, but which version is up was never confirmed. The next pass reads the live file and republishes only if it is behind.";
-                }
-                // This session's pass read the live file off KDP: that beats any local bookkeeping.
-                if (ground != null && row.Label == "Live")
-                {
-                    status = ground.MatchesExpected ? "Published" : "Outdated";
-                    note = $"KDP's live file: {ground.Filename} (checked {ground.CheckedAt.ToLocalTime():h:mm tt}).";
-                }
-                node["publicationStatus"] = status;
-                node["statusNote"] = note;
-                node["kdpStatus"] = row.Label;
-                node["kdpLiveState"] = row.LiveState;
-                node["shelfTitleId"] = row.TitleId;
-            }
-            else if (limit != null && e.ReadyToPublish && NeedsNewTitle(e) && e.PublicationStatus != "WorkInProgress")
-            {
-                node["publicationStatus"] = "Waiting (title limit)";
-                node["statusNote"] = $"Needs a brand-new KDP title, and KDP's weekly title-creation limit was reached. Paused until {FormatReset(limit)}.";
-            }
-
-            // Ground truth from this session's sequential pass, if it's visited this book yet —
-            // what drives the panel's read-only checkmark (see KdpReconcileService).
-            if (ground != null)
-            {
-                node["kdpGroundTruthFilename"] = ground.Filename;
-                node["kdpGroundTruthLastModified"] = ground.LastModifiedText;
-                node["kdpGroundTruthCheckedAt"] = ground.CheckedAt;
-                node["kdpGroundTruthMatchesExpected"] = ground.MatchesExpected;
-            }
-
-            // Pure function of already-known manifest fields — no live visit needed: a book
-            // that's held (never signed off, or explicitly Held) but still shows as Published is
-            // exactly the case the sequential pass flags rather than acting on (see
-            // KdpReconcileService's remarks — automated unpublish isn't built yet). Keyed off the
-            // same computed publicationStatus the status pill already shows (not PublishUrl,
-            // which Mark Unpublished deliberately never clears) so clicking Mark Unpublished after
-            // a manual takedown correctly clears this flag too.
-            var effectiveStatus = node["publicationStatus"]?.GetValue<string>() ?? e.PublicationStatus;
-            // "Outdated" is live too (StatusFromShelf: Live + NeedsRepublish), and a held book can
-            // be stale, so it must raise the same flag.
-            node["heldButLive"] = !e.ReadyToPublish && effectiveStatus is "Published" or "Outdated" or "Live (unchecked)";
-
-            rows.Add(node);
+            // json becomes a JS string ARGUMENT here — encode it as a JS string literal (the page's
+            // onManifest does JSON.parse on it), not inline it as a JS object literal.
+            var jsArg = JsonSerializer.Serialize(desk.ManifestRows.ToJsonString());
+            await TryExecuteScriptAsync(ControlPanel.CoreWebView2, $"window.ssPanel.onManifest({jsArg})");
+            await AnnounceShelfChangesAsync();
         }
-        var json = rows.ToJsonString();
-        // json becomes a JS string ARGUMENT here — encode it as a JS string literal (the page's
-        // onManifest does JSON.parse on it), not inline it as a JS object literal.
-        var jsArg = JsonSerializer.Serialize(json);
-        await TryExecuteScriptAsync(ControlPanel.CoreWebView2, $"window.ssPanel.onManifest({jsArg})");
-        await SendCreationLimitAsync();
-        await PostLogAsync($"Loaded manifest — {lastManifest.Count} tracked, {lastManifest.Count(e => e.NeedsRepublish)} outdated.");
-        await AnnounceShelfChangesAsync();
+        else if (slice == PublishingDesk.LimitSlice)
+            await SendCreationLimitAsync();
     }
 
     /// <summary>
@@ -856,25 +717,11 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>
-    /// On-demand cover.jpg preview for the panel's per-row image icon. Sent as a base64 data
-    /// URI rather than baked into the manifest JSON — covers run ~1-1.5MB each, and the full
-    /// manifest already refreshes after every book in a run; embedding every cover eagerly
-    /// would bloat that payload for books nobody ever previews.
-    /// </summary>
+    /// <summary>The panel's per-row cover preview, sent as a base64 data URI.</summary>
     private async Task SendCoverImageAsync(string code)
     {
-        var entry = lastManifest.FirstOrDefault(e => e.Code == code);
-        string? dataUri = null;
-        if (entry != null)
-        {
-            var coverPath = Path.Combine(entry.FolderPath, "cover.jpg");
-            if (File.Exists(coverPath))
-            {
-                var bytes = await File.ReadAllBytesAsync(coverPath);
-                dataUri = $"data:image/jpeg;base64,{Convert.ToBase64String(bytes)}";
-            }
-        }
+        var bytes = await desk.GetCoverAsync(code);
+        string? dataUri = bytes == null ? null : $"data:image/jpeg;base64,{Convert.ToBase64String(bytes)}";
         var jsCode = JsonSerializer.Serialize(code);
         var jsData = JsonSerializer.Serialize(dataUri);
         await ControlPanel.CoreWebView2.ExecuteScriptAsync($"window.ssPanel.onCoverImage({jsCode}, {jsData})");
@@ -931,7 +778,7 @@ public partial class MainWindow : Window
     {
         await SetRunningAsync(true);
 
-        var toRun = onlyCodes == null ? lastManifest : lastManifest.Where(e => onlyCodes.Contains(e.Code)).ToList();
+        var toRun = onlyCodes == null ? desk.Manifest : desk.Manifest.Where(e => onlyCodes.Contains(e.Code)).ToList();
 
         runLog = App.Services.GetRequiredService<KdpRunLogService>();
         currentRunId = runLog.StartRun(KdpManifestService.FindRepoRoot(), toRun.Select(e => e.Code).ToHashSet());
@@ -951,18 +798,18 @@ public partial class MainWindow : Window
         {
             if (ct.IsCancellationRequested) { cancelled = true; break; }
 
-            if (NeedsNewTitle(book) && ActiveCreationLimit() is not null)
+            if (CreationLimit.NeedsNewTitle(book) && desk.CreationLimit.Active() is not null)
             {
                 if (book.ReadyToPublish) waitingForLimit.Add(book.Code);
                 continue;
             }
 
             using var bookCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            var watch = NeedsNewTitle(book) ? WatchForCreationLimitAsync(book.Code, bookCts) : Task.FromResult(false);
+            var watch = CreationLimit.NeedsNewTitle(book) ? WatchForCreationLimitAsync(book.Code, bookCts) : Task.FromResult(false);
             var hitLimit = false;
             try
             {
-                await foreach (var (code, evt) in reconcileService.RunAsync([book], ctx, groundTruthByCode, bookCts.Token))
+                await foreach (var (code, evt) in reconcileService.RunAsync([book], ctx, desk.GroundTruthByCode, bookCts.Token))
                 {
                     Track(outcomes, code, evt);
                     await PostLogAsync(FormatEvent(code, evt));
@@ -990,8 +837,8 @@ public partial class MainWindow : Window
                 await PostLogAsync($"{book.Code}: ⚠ {problem} — stopped; it will be created after the reset.");
             }
         }
-        if (waitingForLimit.Count > 0 && ActiveCreationLimit() is { } l)
-            await PostLogAsync($"Waiting for KDP's weekly title-creation limit to reset ({FormatReset(l)}): " +
+        if (waitingForLimit.Count > 0 && desk.CreationLimit.Active() is { } l)
+            await PostLogAsync($"Waiting for KDP's weekly title-creation limit to reset ({CreationLimit.FormatReset(l)}): " +
                                $"{string.Join(", ", waitingForLimit)} need a new title and were skipped.");
         await AnnounceRunOutcomesAsync(outcomes, toRun, cancelled);
         await SendCreationLimitAsync();
@@ -1000,7 +847,7 @@ public partial class MainWindow : Window
         // a per-book refresh isn't needed since the pass itself already reflects each confirm/
         // publish/skip as it goes via the log) so the panel's checkmarks/ground-truth columns
         // reflect this run's results.
-        await RefreshManifestAsync();
+        await desk.RefreshManifestAsync();
         await PostLogAsync(KdpRunLogFormat.FinishedMessage);
 
         // KDP's statuses move right after a run (Draft -> In review): re-read the bookshelf now
@@ -1010,21 +857,6 @@ public partial class MainWindow : Window
             for (var i = 0; i < 20 && runCts != null; i++) await Task.Delay(500);
             await BackgroundShelfRefreshAsync();
         });
-    }
-
-    /// <summary>
-    /// The "Mark Unpublished" panel action — clears PublicationStatus/KdpPublishedAt in the DB
-    /// (via <see cref="KdpMarkPublishedService.UnmarkPublishedAsync"/>) for every selected code,
-    /// then refreshes the manifest so the panel immediately shows those rows as needing a
-    /// republish. Lets the user force a redo of a book Start would otherwise skip via the
-    /// version pre-check (e.g. to re-verify the pipeline, or recover from a bad prior publish).
-    /// </summary>
-    private async Task MarkUnpublishedAsync(HashSet<string> codes)
-    {
-        var markService = App.Services.GetRequiredService<KdpMarkPublishedService>();
-        var count = await markService.UnmarkPublishedAsync(codes);
-        await PostLogAsync($"Marked {count} book(s) unpublished: {string.Join(", ", codes)}");
-        await RefreshManifestAsync();
     }
 
     private async Task PostLogAsync(string line)

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="KdpPublish/KdpPublish.csproj" />
+  <Project Path="src/KdpPublish.Core/KdpPublish.Core.csproj" />
+</Solution>
