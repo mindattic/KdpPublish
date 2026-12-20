@@ -108,3 +108,46 @@ _Nothing recorded yet._
 | KP-T85 | 2026-12-03 | chore | closed | Commit the regenerated docs/USER_STORIES.md before the workspace reset (MAT-T541) | bc34b8a |
 | KP-T86 | 2026-12-03 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
 | KP-T87 | 2026-12-03 | chore | closed | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | children done |
+| KP-T88 | 2026-12-03 | fix | closed | Use the Release folder: one flat Release deploy, no C:\Apps or Debug/Release paths (MAT-T550) | 050795b |
+| KP-T89 | 2026-12-03 | chore | closed | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | children done |
+| KP-T90 | 2026-12-04 | feature | open | MS-39 check #2 (exists) fails: Release build deployed on R: | — |
+| KP-T91 | 2026-12-07 | feature | open | KdpPublish gets an Electron desktop app (KdpPublish.Electron.exe) on the MindAttic.Components.Electron kit over a headless KdpPublish.UiHost, at parity or better with the WPF app, which stays installed | — |
+| KP-T92 | 2026-12-07 | feature | open | The desk logic in MainWindow moves into a new KdpPublish.Core, hosted by KdpPublish.UiHost on MindAttic.Components.Electron.Host; WPF reads the same desk | — |
+| KP-T93 | 2026-12-07 | feature | closed | Manifest, sign-off, run pass, shelf watch, limits and diagnostics live in KdpPublish.Core | children done |
+| KP-T94 | 2026-12-07 | feature | closed | New KdpPublish.Core with PublishingDesk owning the manifest, sign-off, covers and JSON import/export | 844a341 |
+| KP-T95 | 2026-12-07 | feature | closed | The reconcile pass, shelf watch, creation limit and Psst notices move into PublishingDesk | 8db5746 |
+| KP-T96 | 2026-12-07 | feature | closed | Scan bookshelf, diagnose, probe and crawl categories become KdpPublish.Core methods | e304ea2 |
+| KP-T97 | 2026-12-07 | feature | closed | KdpPublish.UiHost hosts PublishingDesk on the Electron Bridge with a typed contract | children done |
+| KP-T98 | 2026-12-07 | feature | closed | New KdpPublish.UiHost (net10.0) hosts PublishingDesk on MindAttic.Components.Electron.Host | 5e429e2 |
+| KP-T99 | 2026-12-07 | feature | closed | KdpPublish.UiHost/contract/kdppublish.contract.ts types every method, state slice and event | d63058c |
+| KP-T100 | 2026-12-07 | feature | open | KdpPublish.Electron on the kit opens the desk layout and connects to KdpPublish.UiHost | — |
+| KP-T101 | 2026-12-07 | feature | open | KdpPublish.Electron opens the two-pane desk window and connects to KdpPublish.UiHost | — |
+| KP-T102 | 2026-12-07 | feature | open | The book checklist, run controls, live log, import/export and cover modal render in Electron at parity with panel.html | — |
+| KP-T103 | 2026-12-07 | feature | open | The Electron desk shows every tracked book with status, sign-off and hold, runs the sequential pass and streams the log | — |
+| KP-T104 | 2026-12-07 | feature | open | React BookChecklist, header and run controls in KdpPublish.Electron bound to the manifest, shelf and run slices | — |
+| KP-T105 | 2026-12-07 | feature | open | The Electron desk imports and exports the manifest JSON, shows covers and the KDP creation-limit banner | — |
+| KP-T106 | 2026-12-07 | feature | open | ImportExport, CoverModal and LimitBanner components plus the main-side file dialogs in KdpPublish.Electron | — |
+| KP-T107 | 2026-12-07 | feature | open | The real KDP browser pane runs in Electron with its persistent Amazon login, address bar and automation over CDP | — |
+| KP-T108 | 2026-12-07 | feature | open | The Electron KDP pane keeps the Amazon login, serves IKdpBrowser to the UiHost and stays observable and recorded | — |
+| KP-T109 | 2026-12-07 | feature | open | Command-line launch modes and the window placement of KdpPublish.exe work in the Electron app | — |
+| KP-T110 | 2026-12-07 | feature | open | KdpPublish.Electron.exe CODE1,CODE2 auto-runs a pass and the diagnostic switches work as in KdpPublish.exe | — |
+| KP-T111 | 2026-12-07 | chore | open | run.ps1 and /release build the Electron app and put it in R:\Apps\KdpPublish beside KdpPublish.exe | — |
+| KP-T112 | 2026-12-07 | chore | open | A recorded parity check against the WPF app, then KdpPublish.Electron becomes the default; KdpPublish.exe stays installed | — |
+| KP-T113 | 2026-12-07 | chore | open | Every WPF desk behaviour is checked in Electron and recorded; only then does the run menu default to Electron | — |
+| KP-T114 | 2026-12-07 | chore | open | Write docs/electron-parity.md from the WPF app and switch run.ps1's default launch once the owner signs it off | — |
+| KP-T115 | 2026-12-07 | docs | closed | docs/SPEC.md describes the Electron app plan beside the WPF sections | children done |
+| KP-T116 | 2026-12-07 | docs | closed | Add the Electron app section to docs/SPEC.md | d211071 |
+| KP-T117 | 2026-12-07 | chore | closed | npm create @mindattic/electron-app into KdpPublish.Electron; main spawns the UiHost and connects the Bridge | 676ec05 |
+| KP-T118 | 2026-12-07 | feature | open | The renderer lays out the desk panel column and the KDP pane column with its address bar | — |
+| KP-T119 | 2026-12-07 | feature | open | A persistent-partition WebContentsView for kdp.amazon.com wired to the address bar and the kdp.navigate/kdp.url requests | — |
+| KP-T120 | 2026-12-07 | feature | open | Serve IKdpBrowser over CDP to the UiHost and register Live Observation and the session recording | — |
+| KP-T121 | 2026-12-07 | feature | open | Electron main forwards its arguments to the UiHost LaunchMode and persists window state | — |
+| KP-T122 | 2026-12-07 | chore | open | One Release deploy puts KdpPublish.exe and KdpPublish.Electron.exe with its UiHost in R:\Apps\KdpPublish | — |
+| KP-T123 | 2026-12-07 | chore | open | run.ps1 builds the UiHost and the packaged Electron app and deploys both beside KdpPublish.exe | — |
+| KP-T124 | 2026-12-19 | feature | closed | KdpPublish --tour shows sample books and hides the real KDP account (names, emails, earnings) so the TourGroup can record it (part of MAT-T721) | f17bbaf |
+| KP-T125 | 2026-12-19 | chore | closed | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | children done |
+| KP-T126 | 2026-12-19 | feature | open | Intake works as one: wire its features together and prove the epic's acceptance end to end | — |
+| KP-T127 | 2026-12-19 | feature | closed | Every caller of KdpPublish's WPF app is listed in docs/ELECTRON-PORT.md as kept, repointed or shimmed, and src/KdpPublish.Electron/contract.ts with its generated C# declares every method and state path the WPF UI uses (MAT-T732, mindattic-agent-standard/docs/ELECTRON-STANDARD.md section 8 feature 1) | children done |
+| KP-T128 | 2026-12-19 | docs | closed | KdpPublish: write docs/ELECTRON-PORT.md, the caller inventory for the Electron port (mindattic-agent-standard/docs/ELECTRON-STANDARD.md section 6): grep the workspace D:\Projects\MindAttic (plus R:\Apps shortcuts, Auto.GamePlay's TourGroup entries and MindAttic.Scheduler jobs) for the exe built from KdpPublish/KdpPublish (KdpPublish.csproj, WPF frame around WebView2 panel.html), its command-line switches, named pipes, mutexes, x:// protocol, app-bus source names and every x:Name/AutomationId a tour, test or doc names; list each with file:line and mark it kept (UiHost or kit keeps it), repointed (a proposed task filed in the caller's repo) or shimmed (MindAttic.Components.Electron.Shim). Also record each WPF window/view with its XAML line count and the MainWindow size/min size for createApp({ window }). TourGroup stops that click glyph-only buttons get stable ids to name; list the CODE1,CODE2 auto-run and diagnostic switches. Acceptance: docs-only commit; the repo still builds (dotnet build) | fc685fb |
+| KP-T129 | 2026-12-19 | feature | open | After the owner signs off the parity check (KP-T112), KdpPublish/KdpPublish (KdpPublish.csproj, WPF frame around WebView2 panel.html) with its tests, its MindAttic.Components.Wpf reference and App.xaml is deleted in one task and beside is removed from .agent/publish.json (MAT-T732 amends this epic's 'WPF stays installed'; mindattic-agent-standard/docs/ELECTRON-STANDARD.md section 1 rule 4) | — |
+| KP-T130 | 2026-12-19 | feature | open | Headless publishing desk works as one: wire its stories together and prove the feature's acceptance end to end | — |
