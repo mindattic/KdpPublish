@@ -3,49 +3,533 @@
   "$id": "urn:mindattic:contract:KdpPublish",
   "title": "KdpPublish contract",
   "methods": {
-    "app.greet": {
-      "description": "Greets the name and counts the greeting.",
+    "kdppublish.run.start": {
+      "description": "Starts the sequential reconciliation pass; progress arrives in kdppublish.run and kdppublish.log (was run-pass).",
       "params": {
         "type": "object",
         "properties": {
-          "name": {
-            "type": "string"
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only these books; the whole roster when left out."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "started": {
+            "type": "boolean",
+            "description": "False when a run is already going."
           }
         },
         "required": [
-          "name"
+          "started"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "kdppublish.books.markUnpublished": {
+      "description": "Clears the books' local publication status after a manual takedown (was mark-unpublished).",
+      "params": {
+        "type": "object",
+        "properties": {
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Node codes of the rows acted on."
+          }
+        },
+        "required": [
+          "codes"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    "kdppublish.books.signOff": {
+      "description": "Marks the books ready to publish (was sign-off).",
+      "params": {
+        "type": "object",
+        "properties": {
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Node codes of the rows acted on."
+          }
+        },
+        "required": [
+          "codes"
         ],
         "additionalProperties": false
       },
       "result": {
         "type": "object",
         "properties": {
-          "text": {
+          "changed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "changed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "kdppublish.books.hold": {
+      "description": "Holds the books back from publishing (was hold).",
+      "params": {
+        "type": "object",
+        "properties": {
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Node codes of the rows acted on."
+          }
+        },
+        "required": [
+          "codes"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "changed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "changed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "kdppublish.books.cover": {
+      "description": "The book's cover for the preview modal (was get-cover and onCoverImage).",
+      "params": {
+        "type": "object",
+        "properties": {
+          "code": {
             "type": "string"
           }
         },
         "required": [
-          "text"
+          "code"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "dataUri": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "cover.jpg as a data: URI; null when the book has none."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "dataUri"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "kdppublish.store.importJson": {
+      "description": "Merges tools/kdp JSON into the KDP store, as prose --kdp-import (was import-json).",
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "kdppublish.store.exportJson": {
+      "description": "Writes the KDP store out as JSON to a new folder under %LocalAppData%\\MindAttic\\Prose\\kdp-export (was export-json).",
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "folder",
+          "summary"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "kdppublish.kdp.navigate": {
+      "description": "The KDP pane's address bar: navigates unless a run or a bookshelf scan holds the pane (was the AddressBar NavigationGuard).",
+      "params": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "url",
+              "back",
+              "forward",
+              "reload",
+              "home"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "description": "The typed address, for action url."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "blockedReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Why navigation is locked (a run or a shelf scan); null when done."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "blockedReason"
         ],
         "additionalProperties": false
       }
     }
   },
   "state": {
-    "app.status": {
+    "kdppublish.manifest": {
       "type": "object",
       "properties": {
-        "startedAt": {
-          "type": "string",
-          "description": "ISO 8601 UTC time."
-        },
-        "greetings": {
-          "type": "integer"
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "The book's node code, e.g. MXG."
+              },
+              "title": {
+                "type": "string"
+              },
+              "universe": {
+                "type": "string",
+                "description": "The checklist group."
+              },
+              "version": {
+                "type": "integer",
+                "description": "The manuscript's current version."
+              },
+              "description": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "description.txt, for the notes modal."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "readyToPublish": {
+                "type": "boolean",
+                "description": "Signed off by the owner; a held book is never published."
+              },
+              "needsRepublish": {
+                "type": "boolean"
+              },
+              "publicationStatus": {
+                "type": "string",
+                "description": "Published, Outdated, Draft, WorkInProgress, Publishing, Unpublished, Live (unchecked) or Waiting (title limit)."
+              },
+              "statusNote": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "Why the status says what it does."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kdpPublishedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "ISO 8601 UTC time: when KDP last published it."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "localPublishMarker": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "version": {
+                        "type": "integer",
+                        "description": "The version our last confirmed publish uploaded."
+                      },
+                      "file": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "version",
+                      "file"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kdpStatus": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "The bookshelf's own label, e.g. Live or In Review."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kdpLiveState": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "shelfTitleId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kdpGroundTruthFilename": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "The live file this session's pass read off KDP."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kdpGroundTruthLastModified": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kdpGroundTruthCheckedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "ISO 8601 UTC time: when the pass read it."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kdpGroundTruthMatchesExpected": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "heldButLive": {
+                "type": "boolean",
+                "description": "Held back, yet live on KDP: the pass flags it and never acts on it."
+              }
+            },
+            "required": [
+              "code",
+              "title",
+              "universe",
+              "version",
+              "description",
+              "readyToPublish",
+              "needsRepublish",
+              "publicationStatus",
+              "kdpPublishedAt",
+              "localPublishMarker",
+              "heldButLive"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
-        "startedAt",
-        "greetings"
+        "entries"
+      ],
+      "additionalProperties": false
+    },
+    "kdppublish.run": {
+      "type": "object",
+      "properties": {
+        "running": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "running"
+      ],
+      "additionalProperties": false
+    },
+    "kdppublish.log": {
+      "type": "object",
+      "properties": {
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The panel log, oldest first, each line stamped [HH:mm:ss]."
+        }
+      },
+      "required": [
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    "kdppublish.shelf": {
+      "type": "object",
+      "properties": {
+        "checked": {
+          "type": "string",
+          "description": "When the bookshelf was last read and what changed, for the header."
+        }
+      },
+      "required": [
+        "checked"
+      ],
+      "additionalProperties": false
+    },
+    "kdppublish.limit": {
+      "type": "object",
+      "properties": {
+        "banner": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "KDP's weekly title-creation limit and when it resets; null when not reached."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "banner"
+      ],
+      "additionalProperties": false
+    },
+    "kdppublish.kdp": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "The KDP pane's current address."
+        },
+        "blockedReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "Why the address bar is locked right now; null when free."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "url",
+        "blockedReason"
       ],
       "additionalProperties": false
     }

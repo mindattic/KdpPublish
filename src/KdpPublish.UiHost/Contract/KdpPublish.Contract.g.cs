@@ -10,27 +10,143 @@ using System.Text.Json.Serialization;
 
 namespace KdpPublish.Contract;
 
-public sealed record AppGreetParams(
-    [property: JsonPropertyName("name")] string Name);
+public sealed record KdppublishRunStartParams(
+    [property: JsonPropertyName("codes"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Codes = null);
 
-public sealed record AppGreetResult(
-    [property: JsonPropertyName("text")] string Text);
+/// <param name="Started">False when a run is already going.</param>
+public sealed record KdppublishRunStartResult(
+    [property: JsonPropertyName("started")] bool Started);
 
-/// <param name="StartedAt">ISO 8601 UTC time.</param>
-public sealed record AppStatusState(
-    [property: JsonPropertyName("startedAt")] string StartedAt,
-    [property: JsonPropertyName("greetings")] long Greetings);
+/// <param name="Codes">Node codes of the rows acted on.</param>
+public sealed record KdppublishBooksMarkUnpublishedParams(
+    [property: JsonPropertyName("codes")] IReadOnlyList<string> Codes);
+
+public sealed record KdppublishBooksMarkUnpublishedResult();
+
+/// <param name="Codes">Node codes of the rows acted on.</param>
+public sealed record KdppublishBooksSignOffParams(
+    [property: JsonPropertyName("codes")] IReadOnlyList<string> Codes);
+
+public sealed record KdppublishBooksSignOffResult(
+    [property: JsonPropertyName("changed")] long Changed);
+
+/// <param name="Codes">Node codes of the rows acted on.</param>
+public sealed record KdppublishBooksHoldParams(
+    [property: JsonPropertyName("codes")] IReadOnlyList<string> Codes);
+
+public sealed record KdppublishBooksHoldResult(
+    [property: JsonPropertyName("changed")] long Changed);
+
+public sealed record KdppublishBooksCoverParams(
+    [property: JsonPropertyName("code")] string Code);
+
+public sealed record KdppublishBooksCoverResult(
+    [property: JsonPropertyName("dataUri")] string? DataUri);
+
+public sealed record KdppublishStoreImportJsonParams();
+
+public sealed record KdppublishStoreImportJsonResult(
+    [property: JsonPropertyName("summary")] string Summary);
+
+public sealed record KdppublishStoreExportJsonParams();
+
+public sealed record KdppublishStoreExportJsonResult(
+    [property: JsonPropertyName("folder")] string Folder,
+    [property: JsonPropertyName("summary")] string Summary);
+
+[JsonConverter(typeof(JsonStringEnumConverter<KdppublishKdpNavigateParamsAction>))]
+public enum KdppublishKdpNavigateParamsAction
+{
+    [JsonStringEnumMemberName("url")] Url,
+    [JsonStringEnumMemberName("back")] Back,
+    [JsonStringEnumMemberName("forward")] Forward,
+    [JsonStringEnumMemberName("reload")] Reload,
+    [JsonStringEnumMemberName("home")] Home,
+}
+
+public sealed record KdppublishKdpNavigateParams(
+    [property: JsonPropertyName("action")] KdppublishKdpNavigateParamsAction Action,
+    [property: JsonPropertyName("url"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Url = null);
+
+public sealed record KdppublishKdpNavigateResult(
+    [property: JsonPropertyName("blockedReason")] string? BlockedReason);
+
+/// <param name="Version">The version our last confirmed publish uploaded.</param>
+public sealed record KdppublishManifestStateEntriesItemLocalPublishMarker(
+    [property: JsonPropertyName("version")] long Version,
+    [property: JsonPropertyName("file")] string? File);
+
+/// <param name="Code">The book's node code, e.g. MXG.</param>
+/// <param name="Universe">The checklist group.</param>
+/// <param name="Version">The manuscript's current version.</param>
+/// <param name="ReadyToPublish">Signed off by the owner; a held book is never published.</param>
+/// <param name="PublicationStatus">Published, Outdated, Draft, WorkInProgress, Publishing, Unpublished, Live (unchecked) or Waiting (title limit).</param>
+/// <param name="HeldButLive">Held back, yet live on KDP: the pass flags it and never acts on it.</param>
+public sealed record KdppublishManifestStateEntriesItem(
+    [property: JsonPropertyName("code")] string Code,
+    [property: JsonPropertyName("title")] string Title,
+    [property: JsonPropertyName("universe")] string Universe,
+    [property: JsonPropertyName("version")] long Version,
+    [property: JsonPropertyName("description")] string? Description,
+    [property: JsonPropertyName("readyToPublish")] bool ReadyToPublish,
+    [property: JsonPropertyName("needsRepublish")] bool NeedsRepublish,
+    [property: JsonPropertyName("publicationStatus")] string PublicationStatus,
+    [property: JsonPropertyName("kdpPublishedAt")] string? KdpPublishedAt,
+    [property: JsonPropertyName("localPublishMarker")] KdppublishManifestStateEntriesItemLocalPublishMarker? LocalPublishMarker,
+    [property: JsonPropertyName("heldButLive")] bool HeldButLive,
+    [property: JsonPropertyName("statusNote"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? StatusNote = null,
+    [property: JsonPropertyName("kdpStatus"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? KdpStatus = null,
+    [property: JsonPropertyName("kdpLiveState"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? KdpLiveState = null,
+    [property: JsonPropertyName("shelfTitleId"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ShelfTitleId = null,
+    [property: JsonPropertyName("kdpGroundTruthFilename"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? KdpGroundTruthFilename = null,
+    [property: JsonPropertyName("kdpGroundTruthLastModified"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? KdpGroundTruthLastModified = null,
+    [property: JsonPropertyName("kdpGroundTruthCheckedAt"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? KdpGroundTruthCheckedAt = null,
+    [property: JsonPropertyName("kdpGroundTruthMatchesExpected"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? KdpGroundTruthMatchesExpected = null);
+
+public sealed record KdppublishManifestState(
+    [property: JsonPropertyName("entries")] IReadOnlyList<KdppublishManifestStateEntriesItem> Entries);
+
+public sealed record KdppublishRunState(
+    [property: JsonPropertyName("running")] bool Running);
+
+/// <param name="Lines">The panel log, oldest first, each line stamped [HH:mm:ss].</param>
+public sealed record KdppublishLogState(
+    [property: JsonPropertyName("lines")] IReadOnlyList<string> Lines);
+
+/// <param name="Checked">When the bookshelf was last read and what changed, for the header.</param>
+public sealed record KdppublishShelfState(
+    [property: JsonPropertyName("checked")] string Checked);
+
+public sealed record KdppublishLimitState(
+    [property: JsonPropertyName("banner")] string? Banner);
+
+/// <param name="Url">The KDP pane's current address.</param>
+public sealed record KdppublishKdpState(
+    [property: JsonPropertyName("url")] string Url,
+    [property: JsonPropertyName("blockedReason")] string? BlockedReason);
 
 /// <summary>The wire name of each method.</summary>
 public static class KdpPublishMethodNames
 {
-    public const string AppGreet = "app.greet";
+    public const string RunStart = "kdppublish.run.start";
+    public const string BooksMarkUnpublished = "kdppublish.books.markUnpublished";
+    public const string BooksSignOff = "kdppublish.books.signOff";
+    public const string BooksHold = "kdppublish.books.hold";
+    public const string BooksCover = "kdppublish.books.cover";
+    public const string StoreImportJson = "kdppublish.store.importJson";
+    public const string StoreExportJson = "kdppublish.store.exportJson";
+    public const string KdpNavigate = "kdppublish.kdp.navigate";
 }
 
 /// <summary>Each state path.</summary>
 public static class KdpPublishStatePaths
 {
-    public const string AppStatus = "app.status";
+    public const string Manifest = "kdppublish.manifest";
+    public const string Run = "kdppublish.run";
+    public const string Log = "kdppublish.log";
+    public const string Shelf = "kdppublish.shelf";
+    public const string Limit = "kdppublish.limit";
+    public const string Kdp = "kdppublish.kdp";
 }
 
 /// <summary>Each event name, without the event. prefix (ElectronEvents.Publish takes it so).</summary>

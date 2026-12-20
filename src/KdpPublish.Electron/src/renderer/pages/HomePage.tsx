@@ -1,18 +1,12 @@
-import { Button, EmptyState } from "@mindattic/electron-react";
+import { EmptyState } from "@mindattic/electron-react";
 import { host } from "../host";
 
 export function HomePage() {
-  const status = host.useHostState("app.status");
-  const greet = host.useHostCall("app.greet");
+  const manifest = host.useHostState("kdppublish.manifest");
   return (
     <EmptyState
-      title={greet.data?.text ?? "KdpPublish"}
-      description={status ? `Greetings since ${status.startedAt}: ${status.greetings.toLocaleString()}` : "Connecting to the backend..."}
-      actions={
-        <Button disabled={greet.loading} onClick={() => void greet.call({ name: "KdpPublish" })}>
-          Say hello
-        </Button>
-      }
+      title="KdpPublish"
+      description={manifest ? `${manifest.entries.length.toLocaleString()} tracked` : "Connecting to the backend..."}
     />
   );
 }

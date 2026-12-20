@@ -110,3 +110,11 @@ The host runs `window.ssPanel.<fn>(...)` through `TryExecuteScriptAsync` (`MainW
 | `onCreationLimit(text)` | `MainWindow.CreationLimit.cs:141-142` | state path `kdppublish.limit` |
 | `onTour()` | `MainWindow.Tour.cs:83` | dropped: the renderer reads `launchInfo().tour` |
 | `onCoverImage(code, dataUri)` | `MainWindow.xaml.cs:880`, `MainWindow.Tour.cs:91-92` | the result of the cover call |
+
+## The KDP pane over the Bridge
+
+`src/KdpPublish.Electron/contract.ts` (KP-T99) declares the calls and state paths above. The Bridge protocol has no
+host-to-Main requests, so the planned `kdp.navigate` / `kdp.url` requests to Main are not in the contract: the UiHost
+drives the KDP view over CDP (KP-T120), publishes its address and lock as state path `kdppublish.kdp`, and the address
+bar calls `kdppublish.kdp.navigate`, which refuses while a run or a bookshelf scan holds the pane (the WPF
+`AddressBar.NavigationGuard`, `MainWindow.xaml.cs:70-73,155-157`).

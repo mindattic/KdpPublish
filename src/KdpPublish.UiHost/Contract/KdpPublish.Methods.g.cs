@@ -15,7 +15,35 @@ namespace KdpPublish.Contract;
 /// <summary>The KdpPublish host methods. Register an implementation in DI and map it with MapHostMethods&lt;IKdpPublishMethods&gt;().</summary>
 public interface IKdpPublishMethods
 {
-    /// <summary>Greets the name and counts the greeting.</summary>
-    [HostMethod(KdpPublishMethodNames.AppGreet)]
-    Task<AppGreetResult> AppGreetAsync(AppGreetParams parameters, CancellationToken cancellationToken);
+    /// <summary>Starts the sequential reconciliation pass; progress arrives in kdppublish.run and kdppublish.log (was run-pass).</summary>
+    [HostMethod(KdpPublishMethodNames.RunStart)]
+    Task<KdppublishRunStartResult> RunStartAsync(KdppublishRunStartParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>Clears the books' local publication status after a manual takedown (was mark-unpublished).</summary>
+    [HostMethod(KdpPublishMethodNames.BooksMarkUnpublished)]
+    Task<KdppublishBooksMarkUnpublishedResult> BooksMarkUnpublishedAsync(KdppublishBooksMarkUnpublishedParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>Marks the books ready to publish (was sign-off).</summary>
+    [HostMethod(KdpPublishMethodNames.BooksSignOff)]
+    Task<KdppublishBooksSignOffResult> BooksSignOffAsync(KdppublishBooksSignOffParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>Holds the books back from publishing (was hold).</summary>
+    [HostMethod(KdpPublishMethodNames.BooksHold)]
+    Task<KdppublishBooksHoldResult> BooksHoldAsync(KdppublishBooksHoldParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>The book's cover for the preview modal (was get-cover and onCoverImage).</summary>
+    [HostMethod(KdpPublishMethodNames.BooksCover)]
+    Task<KdppublishBooksCoverResult> BooksCoverAsync(KdppublishBooksCoverParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>Merges tools/kdp JSON into the KDP store, as prose --kdp-import (was import-json).</summary>
+    [HostMethod(KdpPublishMethodNames.StoreImportJson)]
+    Task<KdppublishStoreImportJsonResult> StoreImportJsonAsync(KdppublishStoreImportJsonParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>Writes the KDP store out as JSON to a new folder under %LocalAppData%\MindAttic\Prose\kdp-export (was export-json).</summary>
+    [HostMethod(KdpPublishMethodNames.StoreExportJson)]
+    Task<KdppublishStoreExportJsonResult> StoreExportJsonAsync(KdppublishStoreExportJsonParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>The KDP pane's address bar: navigates unless a run or a bookshelf scan holds the pane (was the AddressBar NavigationGuard).</summary>
+    [HostMethod(KdpPublishMethodNames.KdpNavigate)]
+    Task<KdppublishKdpNavigateResult> KdpNavigateAsync(KdppublishKdpNavigateParams parameters, CancellationToken cancellationToken);
 }
