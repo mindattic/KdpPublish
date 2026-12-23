@@ -1,0 +1,10 @@
+/* The KDP page is a native view drawn over the right column, so a modal keeps to the 560px desk panel. */
+.ma-modal__backdrop:has(> .desk-modal) {
+  right: auto;
+  width: min(560px, 100%);
+  box-sizing: border-box;
+}
+
+.desk-modal {
+  max-height: 80vh;
+}

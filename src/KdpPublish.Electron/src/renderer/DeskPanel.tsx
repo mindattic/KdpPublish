@@ -5,6 +5,7 @@ import { DeskHeader } from "./desk/DeskHeader";
 import { ImportExport } from "./desk/ImportExport";
 import { LimitBanner } from "./desk/LimitBanner";
 import { LiveLog } from "./desk/LiveLog";
+import { NotesModal } from "./desk/NotesModal";
 import { RunControls } from "./desk/RunControls";
 import { useTour } from "./useTour";
 
@@ -12,6 +13,7 @@ import { useTour } from "./useTour";
 export function DeskPanel() {
   // Off until Main has said this is not a tour, so a tour never has a live button.
   const disabled = useTour() !== false;
+  const [notesCode, setNotesCode] = useState<string | null>(null);
   const [coverCode, setCoverCode] = useState<string | null>(null);
   return (
     <section className="desk__panel" aria-label="Control panel">
@@ -19,10 +21,16 @@ export function DeskPanel() {
       <LimitBanner />
       <div id="main-body" className="desk__body">
         <ImportExport disabled={disabled} />
-        <BookChecklist disabled={disabled} onCover={setCoverCode} />
+        <BookChecklist disabled={disabled} onNotes={setNotesCode} onCover={setCoverCode} />
         <RunControls disabled={disabled} />
       </div>
       <LiveLog />
+      <NotesModal
+        code={notesCode}
+        onClose={() => {
+          setNotesCode(null);
+        }}
+      />
       <CoverModal
         code={coverCode}
         onClose={() => {

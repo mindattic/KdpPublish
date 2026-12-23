@@ -1,6 +1,6 @@
-import { Modal } from "@mindattic/electron-react";
 import { useEffect, useState } from "react";
 import { host } from "../host";
+import { DeskModal } from "./DeskModal";
 import "./CoverModal.css";
 
 /** The bytes of a base64 data: URI. The renderer's CSP allows no fetch of data:, so it is decoded here. */
@@ -8,12 +8,6 @@ function toBlob(dataUri: string): Blob {
   const comma = dataUri.indexOf(",");
   const type = dataUri.slice("data:".length, comma).replace(/;base64$/, "");
   return new Blob([Uint8Array.from(atob(dataUri.slice(comma + 1)), (char) => char.charCodeAt(0))], { type });
-}
-
-/** Puts panel.html's ids, which the tour clicks, on the kit modal's parts. */
-function tagParts(dialog: HTMLDivElement | null): void {
-  dialog?.parentElement?.setAttribute("id", "modal-backdrop");
-  dialog?.querySelector(".ma-modal__close")?.setAttribute("id", "modal-close");
 }
 
 type Cover = { readonly url: string } | { readonly message: string };
@@ -58,17 +52,11 @@ export interface CoverModalProps {
   readonly onClose: () => void;
 }
 
-/** The cover preview over the desk panel: Esc, the backdrop and the close button close it. */
+/** The cover preview over the desk panel. */
 export function CoverModal({ code, onClose }: CoverModalProps) {
   return (
-    <Modal
-      open={code !== null}
-      onClose={onClose}
-      ref={tagParts}
-      className="desk-cover"
-      title={<span id="modal-title">{code} — Cover</span>}
-    >
-      <div id="modal-body">{code !== null && <CoverImage key={code} code={code} />}</div>
-    </Modal>
+    <DeskModal open={code !== null} onClose={onClose} title={`${code ?? ""} — Cover`}>
+      {code !== null && <CoverImage key={code} code={code} />}
+    </DeskModal>
   );
 }

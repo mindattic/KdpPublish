@@ -135,10 +135,11 @@ function CheckCell({ book, disabled, signOff, hold, markUnpublished }: CheckCell
 interface BookRowProps {
   readonly book: Book;
   readonly disabled: boolean;
+  readonly onNotes: (code: string) => void;
   readonly onCover: (code: string) => void;
 }
 
-function BookRow({ book, disabled, onCover }: BookRowProps) {
+function BookRow({ book, disabled, onNotes, onCover }: BookRowProps) {
   const signOff = host.useHostCall("kdppublish.books.signOff");
   const hold = host.useHostCall("kdppublish.books.hold");
   const markUnpublished = host.useHostCall("kdppublish.books.markUnpublished");
@@ -175,6 +176,18 @@ function BookRow({ book, disabled, onCover }: BookRowProps) {
           {book.code}
         </td>
         <td className="desk-books__icons">
+          <button
+            type="button"
+            id={`notes-${book.code}`}
+            className="desk-books__glyph desk-books__glyph--link"
+            title="View description.txt"
+            aria-label="View description.txt"
+            onClick={() => {
+              onNotes(book.code);
+            }}
+          >
+            ▤
+          </button>
           <button
             type="button"
             id={`cover-${book.code}`}
@@ -214,12 +227,14 @@ function BookRow({ book, disabled, onCover }: BookRowProps) {
 export interface BookChecklistProps {
   /** Sign-off, hold and mark unpublished off, as in a tour. */
   readonly disabled?: boolean;
+  /** The row's notes button was clicked. */
+  readonly onNotes: (code: string) => void;
   /** The row's cover button was clicked. */
   readonly onCover: (code: string) => void;
 }
 
 /** Every tracked book by universe: its sign-off, version, status and last publish. */
-export function BookChecklist({ disabled = false, onCover }: BookChecklistProps) {
+export function BookChecklist({ disabled = false, onNotes, onCover }: BookChecklistProps) {
   const manifest = host.useHostState("kdppublish.manifest");
   if (!manifest) {
     return (
@@ -235,7 +250,7 @@ export function BookChecklist({ disabled = false, onCover }: BookChecklistProps)
           <tr>
             <th className="desk-books__check" aria-label="Sign-off" />
             <th>Code</th>
-            <th className="desk-books__icons" aria-label="Cover" />
+            <th className="desk-books__icons" aria-label="Notes and cover" />
             <th className="desk-books__version">Version</th>
             <th className="desk-books__status">Status</th>
             <th className="desk-books__published">Last Published</th>
@@ -248,7 +263,9 @@ export function BookChecklist({ disabled = false, onCover }: BookChecklistProps)
                 {universe} ({books.length})
               </th>
             </tr>,
-            ...books.map((book) => <BookRow key={book.code} book={book} disabled={disabled} onCover={onCover} />),
+            ...books.map((book) => (
+              <BookRow key={book.code} book={book} disabled={disabled} onNotes={onNotes} onCover={onCover} />
+            )),
           ])}
         </tbody>
       </table>
