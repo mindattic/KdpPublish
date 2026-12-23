@@ -15,6 +15,9 @@ builder.Services
     .AddSingleton(mode)
     // The KDP store is migrated (and its first-run import run) when the desk first waits for it; a tour never opens it.
     .AddSingleton(sp => new PublishingDesk(sp, () => sp.GetRequiredService<KdpStore>().EnsureReadyAsync()))
+    .AddSingleton<DeskThread>()
+    .AddSingleton(sp => new KdpSessionRecording(sp.GetRequiredService<ILogger<KdpSessionRecording>>()))
+    .AddSingleton<KdpPane>()
     .AddSingleton<DeskStatePublisher>()
     .AddHostedService(sp => sp.GetRequiredService<DeskStatePublisher>());
 builder.AddContract<IKdpPublishMethods, AppMethods>();

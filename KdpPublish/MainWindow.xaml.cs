@@ -160,7 +160,7 @@ public partial class MainWindow : Window
         KdpBrowser.CoreWebView2.NavigationCompleted += async (_, args) =>
         {
             if (args.IsSuccess && KdpBrowser.CoreWebView2.Source.Contains("/bookshelf", StringComparison.OrdinalIgnoreCase))
-                await RefreshShelfAsync();
+                await desk.ReadVisitedShelfAsync();
         };
 
         KdpBrowser.CoreWebView2.Navigate("https://kdp.amazon.com/en_US/bookshelf");
@@ -234,99 +234,6 @@ public partial class MainWindow : Window
         {
             await PostLogAsync($"⚠ Control panel message '{action}' failed: {ex.Message}");
         }
-    }
-
-    /// <summary>
-    /// On an idle bookshelf visit: switch to 50 rows per page (so nearly every book is on one
-    /// page), then read each ebook row's real status and refresh the table from it. Skipped while a
-    /// run is active — the operator searches this same page and must not have it changed under it.
-    /// </summary>
-    private async Task RefreshShelfAsync()
-    {
-        if (kdpBrowser == null || desk.IsRunning || desk.ShelfScanBusy) return;
-        desk.ShelfScanBusy = true;
-        try
-        {
-            await Task.Delay(1500);   // the bookshelf table renders after NavigationCompleted
-            if (desk.IsRunning) return;
-            if (await EnsureFiftyPerPageAsync()) await Task.Delay(3500);
-            if (desk.IsRunning) return;
-            if (await ScanShelfAsync()) await desk.RefreshManifestAsync();
-        }
-        catch (Exception ex)
-        {
-            await PostLogAsync($"⚠ Bookshelf read failed: {ex.Message}");
-        }
-        finally { desk.ShelfScanBusy = false; }
-    }
-
-    /// <summary>True when it changed the page size (the table then reloads). Opening the AUI
-    /// dropdown first is what makes its option links clickable — confirmed live 2026-10-04.</summary>
-    private async Task<bool> EnsureFiftyPerPageAsync()
-    {
-        // The pager renders well after NavigationCompleted on a cold start — confirmed live: at a
-        // fixed 1.5 s it wasn't there yet and the step silently did nothing. Wait for it.
-        for (var i = 0; i < 20; i++)
-        {
-            // A run can start mid-wait (RefreshShelfAsync only checks between steps); the operator
-            // drives this same page, so never change its page size under it.
-            if (desk.IsRunning) return false;
-            var present = await kdpBrowser!.EvalAsync(
-                "document.getElementById('refreshedbookshelftable-records-per-page-dropdown') ? 'yes' : 'no'", CancellationToken.None);
-            if (present.Contains("yes")) break;
-            await Task.Delay(500);
-        }
-        // Through the dropdown's native <select> (value + change event), not by clicking the
-        // popover's option link: confirmed live 2026-10-04 that this works without opening the
-        // popover, while the click route silently did nothing on a cold start. Retried, and
-        // verified against the button's own label, because Amazon's handler may not be bound yet.
-        const string SetFifty = """
-            (function () {
-                var b = document.getElementById('refreshedbookshelftable-records-per-page-dropdown');
-                var s = document.getElementById('refreshedbookshelftable-records-per-page-dropdown-option');
-                if (!b || !s) return 'missing';
-                if (/50 Per Page/.test(b.textContent)) return 'done';
-                s.value = '50';
-                s.dispatchEvent(new Event('change', { bubbles: true }));
-                return 'set';
-            })()
-            """;
-        for (var attempt = 0; attempt < 5; attempt++)
-        {
-            if (desk.IsRunning) return false;
-            var result = await kdpBrowser!.EvalAsync(SetFifty, CancellationToken.None);
-            if (result.Contains("done")) return attempt > 0;
-            if (result.Contains("missing")) return false;
-            await Task.Delay(1500);
-            var now = await kdpBrowser.EvalAsync(
-                "(document.getElementById('refreshedbookshelftable-records-per-page-dropdown') || {}).textContent || ''", CancellationToken.None);
-            if (now.Contains("50 Per Page"))
-            {
-                await PostLogAsync("Bookshelf set to 50 per page.");
-                return true;
-            }
-        }
-        await PostLogAsync("⚠ Couldn't switch the bookshelf to 50 per page — reading the rows that are showing.");
-        return false;
-    }
-
-    /// <summary>
-    /// Reads every ebook row on the bookshelf. Each row's action links carry KDP's own JSON
-    /// (data-link-parameters: titleId, asin, stage LIVE/NOT_LIVE, liveState CURRENTLY_LIVE/
-    /// HAS_BEEN_LIVE/NOT_LIVE), and the row shows the status label a person sees ("Live", "Draft",
-    /// "In review", "Live Updates publishing"). Print-format rows are ignored.
-    /// </summary>
-    private async Task<bool> ScanShelfAsync()
-    {
-        // One parser for this and the once-a-minute background read (PublishingDesk.ShelfWatch.cs).
-        // It walks each title set, so rows without edit links (In review, Publishing) count too.
-        var rows = await desk.ReadLiveShelfAsync();
-        if (rows.Count == 0) return false;
-        desk.ApplyShelfRows(rows);
-        desk.MarkShelfChecked();
-        await PostLogAsync($"Read {rows.Count} ebook(s) off the KDP bookshelf: {rows.Count(r => r.Label == "Live")} Live, " +
-                           $"{rows.Count(r => r.Label == "Draft")} Draft, {rows.Count(r => r.Label is not ("Live" or "Draft"))} other.");
-        return true;
     }
 
     /// <summary>Shows a slice the desk changed: the manifest table, the creation-limit banner, the

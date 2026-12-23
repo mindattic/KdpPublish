@@ -42,4 +42,8 @@ public interface IKdpPublishMethods
     /// <summary>Writes the KDP store out as JSON to a folder (was export-json).</summary>
     [HostMethod(KdpPublishMethodNames.StoreExportJson)]
     Task<KdppublishStoreExportJsonResult> StoreExportJsonAsync(KdppublishStoreExportJsonParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>Main opened the KDP page, or met a new UiHost: the UiHost attaches to it and drives it from now on. Never called in a tour.</summary>
+    [HostMethod(KdpPublishMethodNames.KdpOpened)]
+    Task<KdppublishKdpOpenedResult> KdpOpenedAsync(KdppublishKdpOpenedParams parameters, CancellationToken cancellationToken);
 }

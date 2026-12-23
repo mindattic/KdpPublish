@@ -210,6 +210,32 @@
         ],
         "additionalProperties": false
       }
+    },
+    "kdppublish.kdp.opened": {
+      "description": "Main opened the KDP page, or met a new UiHost: the UiHost attaches to it and drives it from now on. Never called in a tour.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "targetId": {
+            "type": "string",
+            "description": "The KDP page's DevTools target id, the only one the UiHost attaches to."
+          },
+          "debugPort": {
+            "type": "integer",
+            "description": "The app's DevTools port on 127.0.0.1; left out when it has none."
+          }
+        },
+        "required": [
+          "targetId"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
     }
   },
   "state": {

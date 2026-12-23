@@ -12,7 +12,7 @@ namespace KdpPublish.UiHost;
 /// store and manifest at start as the panel's "ready" message did. A tour publishes the sample
 /// books instead and never opens the KDP store.
 /// </summary>
-public sealed class DeskStatePublisher(IElectronState state, PublishingDesk desk, LaunchMode mode, ILogger<DeskStatePublisher> logger)
+public sealed class DeskStatePublisher(IElectronState state, PublishingDesk desk, DeskThread thread, LaunchMode mode, ILogger<DeskStatePublisher> logger)
     : IHostedService
 {
     public const string NotConnected = "KDP pane not connected.";
@@ -49,7 +49,7 @@ public sealed class DeskStatePublisher(IElectronState state, PublishingDesk desk
         {
             state.Set(KdpPublishStatePaths.Manifest, new KdppublishManifestState([]));
             state.Set(KdpPublishStatePaths.Limit, new KdppublishLimitState(desk.CreationLimit.Banner()));
-            _ = LoadAsync();
+            _ = thread.RunAsync(LoadAsync);
         }
         return Task.CompletedTask;
     }
@@ -95,13 +95,17 @@ public sealed class DeskStatePublisher(IElectronState state, PublishingDesk desk
                 state.Set(KdpPublishStatePaths.Run, new KdppublishRunState(desk.IsRunning));
                 PublishKdp();
                 break;
+            case PublishingDesk.NavigationSlice:
+                PublishKdp();
+                break;
             case PublishingDesk.ShelfCheckedSlice:
                 state.Set(KdpPublishStatePaths.Shelf, new KdppublishShelfState(desk.ShelfCheckedText ?? ""));
                 break;
         }
     }
 
-    private void PublishKdp() =>
+    /// <summary>The page's address and whether the address bar may move it.</summary>
+    public void PublishKdp() =>
         state.Set(KdpPublishStatePaths.Kdp, new KdppublishKdpState(desk.Browser?.CurrentUrl ?? "", KdpBlockedReason()));
 
     private void PublishManifest(JsonArray rows)

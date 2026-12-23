@@ -20,9 +20,20 @@ public sealed partial class PublishingDesk
     /// <summary>How often the shelf watch re-reads the bookshelf.</summary>
     public TimeSpan ShelfWatchInterval { get; init; } = TimeSpan.FromMinutes(1);
 
-    /// <summary>True while a bookshelf read is going; the front end sets it around its own scan of
-    /// the live page, so the watch and a run never race it.</summary>
-    public bool ShelfScanBusy { get; set; }
+    /// <summary>True while a bookshelf read is going, so the watch and a visit's scan never race each
+    /// other and the pane is not navigated by hand. Raised as <see cref="NavigationSlice"/>.</summary>
+    public bool ShelfScanBusy
+    {
+        get => shelfScanBusy;
+        private set
+        {
+            if (shelfScanBusy == value) return;
+            shelfScanBusy = value;
+            Changed?.Invoke(NavigationSlice);
+        }
+    }
+
+    private bool shelfScanBusy;
 
     /// <summary>"KDP checked HH:mm" after the last bookshelf read, for the panel header.</summary>
     public string? ShelfCheckedText { get; private set; }
@@ -100,12 +111,12 @@ public sealed partial class PublishingDesk
 
     private async Task BackgroundShelfRefreshAsync()
     {
-        if (Browser == null || IsRunning || ShelfScanBusy) return;
-        if (!Browser.CurrentUrl.StartsWith("https://kdp.amazon.com/", StringComparison.OrdinalIgnoreCase)) return;
+        if (Browser is not { } pane || IsRunning || ShelfScanBusy) return;
+        if (!pane.CurrentUrl.StartsWith("https://kdp.amazon.com/", StringComparison.OrdinalIgnoreCase)) return;
         ShelfScanBusy = true;
         try
         {
-            var value = await Browser.EvaluatePromiseAsync(FetchShelfScript, CancellationToken.None);
+            var value = await pane.EvaluatePromiseAsync(FetchShelfScript, CancellationToken.None);
             if (value == null) return;   // signed out, offline: try next minute
             var rows = JsonSerializer.Deserialize<List<ShelfRow>>(value, JsonOpts) ?? [];
             if (rows.Count == 0 || IsRunning) return;

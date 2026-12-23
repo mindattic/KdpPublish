@@ -26,8 +26,20 @@ namespace KdpPublish.Core;
 /// </summary>
 public sealed partial class PublishingDesk
 {
-    /// <summary>The KDP pane, once the front end has it; the pass and the shelf watch wait for it.</summary>
-    public IKdpBrowserView? Browser { get; set; }
+    /// <summary>The KDP pane, once the front end has it; the pass and the shelf watch wait for it.
+    /// Raised as <see cref="NavigationSlice"/>.</summary>
+    public IKdpBrowserView? Browser
+    {
+        get => browser;
+        set
+        {
+            if (ReferenceEquals(browser, value)) return;
+            browser = value;
+            Changed?.Invoke(NavigationSlice);
+        }
+    }
+
+    private IKdpBrowserView? browser;
 
     /// <summary>True while a reconcile pass runs (raised as <see cref="RunStateSlice"/>).</summary>
     public bool IsRunning => runCts != null;

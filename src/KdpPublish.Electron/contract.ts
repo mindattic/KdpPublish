@@ -88,6 +88,14 @@ export default defineContract({
       result: t.object({ folder: t.string(), summary: t.string() }),
       description: "Writes the KDP store out as JSON to a folder (was export-json).",
     },
+    "kdppublish.kdp.opened": {
+      params: t.object({
+        targetId: t.string().describe("The KDP page's DevTools target id, the only one the UiHost attaches to."),
+        debugPort: t.optional(t.integer().describe("The app's DevTools port on 127.0.0.1; left out when it has none.")),
+      }),
+      result: t.object({}),
+      description: "Main opened the KDP page, or met a new UiHost: the UiHost attaches to it and drives it from now on. Never called in a tour.",
+    },
   },
   state: {
     "kdppublish.manifest": t.object({

@@ -23,8 +23,8 @@ ticket dumps, generated portfolio/waterfall docs and `_recovery` scratch left ou
 | Auto.GamePlay TourGroup entry `KdpPublish` | `Auto.GamePlay/tours/mindattic.tourgroup.json:640-661` | `kind: "app"`, `exe: "KdpPublish.exe"`, `args: ["--tour"]`, `softwareRender: true`, stops `▤`, `modal-close`, `🖼` (table below) | **repointed**: `kind: "electron"`, `exe: "KdpPublish.Electron.exe"`, `softwareRender` dropped, the two glyph stops renamed to the new ids (a task in Auto.GamePlay, filed with the Release feature KP-T111) |
 | Start-menu shortcut `R:\Apps\MindAttic Apps\KdpPublish.lnk` | target `R:\Apps\KdpPublish\KdpPublish.exe`, made by `mindattic-agent-standard/shared/refresh-shortcuts.ps1:64` from run.ps1's `Exe` | the exe name | **kept**: regenerated once run.ps1's override says `Exe = 'KdpPublish.Electron.exe'` (KP-T123, this repo) |
 | run.ps1 override | `run.ps1:44` | `Exe = 'KdpPublish.exe'` | **repointed** in this repo: `.agent/publish.json` `kind: electron` with `beside` `KdpPublish/KdpPublish.csproj` until parity, override `Exe = 'KdpPublish.Electron.exe'` (KP-T123) |
-| Auto.WebNav Live Observation (`awn-observe`) | `KdpPublish/MainWindow.xaml.cs:46,91-92,131,153`; `Auto.WebNav/AutoWebNav.WebView2/LiveObservation.cs:44-59`; `Auto.WebNav/docs/overview.md:131` | app name `KdpPublish` in `%LOCALAPPDATA%\MindAttic\AutoWebNav\instances\*.json`, panes `panel` (CDP 9368) and `board` (CDP 9369), window title `KdpPublish - PID: n`, `window.__awnObserve` (`panel.html:344-356`) | **kept**: Main registers the same app name and pane names with the Electron renderer's and KDP view's CDP endpoints, the panel keeps `window.__awnObserve` (KP-T120) |
-| Auto.WebNav session recording | `KdpPublish/MainWindow.xaml.cs:52,187`; `MindAttic.Export/MindAttic.Export/Artifacts/ArtifactWriter.cs:211` | `KdpPublish-session-<stamp>.autowebnav-recording.json` in Downloads | **kept**: the KDP pane's recording moves with the CDP automation (KP-T120); the file name stays |
+| Auto.WebNav Live Observation (`awn-observe`) | `KdpPublish/MainWindow.xaml.cs:46,91-92,131,153`; `Auto.WebNav/AutoWebNav.WebView2/LiveObservation.cs:44-59`; `Auto.WebNav/docs/overview.md:131` | app name `KdpPublish` in `%LOCALAPPDATA%\MindAttic\AutoWebNav\instances\*.json`, panes `panel` (CDP 9368) and `board` (CDP 9369), window title `KdpPublish - PID: n`, `window.__awnObserve` (`panel.html:344-356`) | **kept**: the UiHost registers the same app and pane names, both panes on the app's one DevTools port (`KdpPane.cs`), and the panel keeps `window.__awnObserve` (`useLiveObservation.ts`). The PID listed is the UiHost's; the window title stays `KdpPublish` (KP-T120) |
+| Auto.WebNav session recording | `KdpPublish/MainWindow.xaml.cs:52,187`; `MindAttic.Export/MindAttic.Export/Artifacts/ArtifactWriter.cs:211` | `KdpPublish-session-<stamp>.autowebnav-recording.json` in Downloads | **kept**: `KdpSessionRecording.cs` in the UiHost writes it, same name and format, and keeps less ("The session recording" below; KP-T120) |
 | MindAttic.Psst | `KdpPublish/MainWindow.ShelfWatch.cs:250-271` | the app runs `psst` (outbound) unless `KDPPUBLISH_NO_PSST=1` | **kept**: the UiHost runs it, the variable keeps its name |
 | KDP store and repo files | `KdpPublish/App.xaml.cs:57`, `MainWindow.xaml.cs:245,324,471` (`KdpManifestService.FindRepoRoot`, `tools/kdp/*.json`) | Prose.Core `KdpStore` (machine-local SQLite) and dumps under the repo's `tools/kdp/` | **kept**: Core code, hosted by the UiHost |
 | WebView2 user data | `KdpPublish/MainWindow.xaml.cs:128,150`, `MainWindow.Tour.cs:38-40` | `%LOCALAPPDATA%\MindAttic\KdpPublish\ControlPanelWebView2`, `\WebView2` (the Amazon sign-in), `\TourWebView2` | **kept** for the WPF app until it is deleted. The Electron KDP view uses its own persistent partition, so the owner signs in to KDP once more there; nothing else reads these folders |
@@ -119,8 +119,39 @@ drives the KDP view over CDP (KP-T120), publishes its address and lock as state 
 the kit's `EmbeddedBrowser` (KP-T118): Main owns the page (`createApp({ browsers: { kdp } })`, partition `persist:kdp`),
 keeps it over the right column, and its address bar navigates it directly. The bar refuses while `kdppublish.kdp` has a
 `blockedReason`: a run or a bookshelf scan, as the WPF `AddressBar.NavigationGuard` (`MainWindow.xaml.cs:70-73,155-157`).
-The host republishes it only when a run starts or ends so far; a scan has to as well (KP-T120).
+The host republishes it when the page is attached or closes, moves or loads, and when a run or a scan starts or ends.
 
 A page that asks for a new window gets it in the pane, and its alerts, confirms and leave-page questions are answered OK
 and logged by Main (`popups: "pane"`, `dialogs: "accept"`), as the WPF pane's `NewWindowRequested` and
 `ScriptDialogOpening` handlers. A tour never opens the page.
+
+## DevTools port (KP-T120)
+
+The UiHost drives the KDP page over Chromium's DevTools port (CDP), so `KdpPublish.Electron` **has the port open for the
+whole run**: Chromium can only open it at startup.
+
+- **Port:** 9369 (the WPF KDP pane's), or a free one when another program has it (`src/main/debugPort.ts`). A
+  `--remote-debugging-port` on the command line wins. A tour opens none and drives nothing.
+- **Reach:** 127.0.0.1 only. `--remote-allow-origins` is never set, so Chromium refuses a WebSocket from a web page
+  (403). It has no password: any program on this computer can reach the KDP page, signed in as the owner, and the app's
+  own page. The WPF app is as open, on 9368 and 9369.
+- **Which page:** Main names the page by its target id and the port (`kdppublish.kdp.opened`, `src/main/kdpPage.ts`)
+  when it opens and when a UiHost connects. `KdpPane` attaches to that id only, never by address or by "the first page".
+  When the port or the page isn't there the panel log says why, the desk has no browser, so no run starts, and Main
+  tries again every 10 seconds.
+- **One view, one page:** when the page closes every call of that view fails, so a run stops rather than carry on in a
+  page that replaced it.
+- **One thing at a time:** `DeskThread` runs the desk's work one piece at a time, as the WPF window's UI thread did.
+
+### The session recording
+
+AutoWebNav's `SessionRecording` picks its page by address and needs the WebView2 package, so the UiHost has its own over
+the same recorder script, step builder and file format.
+
+| | WPF | Electron |
+|---|---|---|
+| Cookies, page contents | never | never |
+| Password fields | masked | masked |
+| Amazon's sign-in pages: email, one-time codes, clicks | recorded | only that the page went to that site |
+| Addresses | whole, with sign-in tokens in the query | KDP's without query and fragment; other sites' name only |
+| Typed and picked values on KDP | recorded | only on the bookshelf and `title-setup` pages; masked elsewhere (account, bank, tax) |

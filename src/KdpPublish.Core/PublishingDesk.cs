@@ -23,10 +23,12 @@ public sealed partial class PublishingDesk(IServiceProvider services, Func<Task>
     public const string LimitSlice = "limit";
     public const string RunStateSlice = "run-state";
     public const string ShelfCheckedSlice = "shelf-checked";
+    public const string NavigationSlice = "navigation";
 
     /// <summary>A slice of the desk's state changed: <see cref="ManifestSlice"/>, <see cref="LimitSlice"/>,
-    /// <see cref="RunStateSlice"/> (<see cref="IsRunning"/>) or <see cref="ShelfCheckedSlice"/>
-    /// (<see cref="ShelfCheckedText"/>).</summary>
+    /// <see cref="RunStateSlice"/> (<see cref="IsRunning"/>), <see cref="ShelfCheckedSlice"/>
+    /// (<see cref="ShelfCheckedText"/>) or <see cref="NavigationSlice"/> (<see cref="Browser"/> or
+    /// <see cref="ShelfScanBusy"/>: whether the pane may be navigated by hand).</summary>
     public event Action<string>? Changed;
 
     /// <summary>A line for the panel log (unstamped).</summary>

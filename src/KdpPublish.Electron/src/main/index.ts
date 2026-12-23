@@ -1,4 +1,10 @@
-import { createApp, MAIN_WINDOW_KEY, WindowStateStore } from "@mindattic/electron-main";
+import { createApp, MAIN_WINDOW_KEY, TOUR_SWITCH, WindowStateStore } from "@mindattic/electron-main";
+import { chooseDebugPort } from "./debugPort";
+import { announceKdpPage, KDP_BROWSER } from "./kdpPage";
+
+// The UiHost drives the KDP page over it. On 127.0.0.1 only, but open for as long as the app runs (docs/ELECTRON-PORT.md);
+// a tour has none. Awaited here, at the top level, so that Electron's ready event waits for it.
+const remoteDebuggingPort = process.argv.includes(TOUR_SWITCH) ? undefined : await chooseDebugPort();
 
 async function start(): Promise<void> {
   const desk = await createApp({
@@ -14,16 +20,19 @@ async function start(): Promise<void> {
     // A new window opens in the pane, and the page's dialogs are answered OK: a run has nobody to click them, and an
     // open one blocks every call into the page.
     browsers: {
-      kdp: {
+      [KDP_BROWSER]: {
         partition: "persist:kdp",
         url: "https://kdp.amazon.com/en_US/bookshelf",
         popups: "pane",
         dialogs: "accept",
       },
     },
+    ...(remoteDebuggingPort === undefined ? {} : { remoteDebuggingPort }),
   });
+  if (!desk) return;
+  if (desk.backend && !desk.launch.info.tour) announceKdpPage(desk, desk.backend);
   // The desk opens at the screen's top left, as the WPF window did; once the window has been placed, where it was last.
-  if (desk && (desk.launch.info.tour || !new WindowStateStore().get(MAIN_WINDOW_KEY))) desk.mainWindow?.setPosition(0, 0);
+  if (desk.launch.info.tour || !new WindowStateStore().get(MAIN_WINDOW_KEY)) desk.mainWindow?.setPosition(0, 0);
 }
 
 void start();

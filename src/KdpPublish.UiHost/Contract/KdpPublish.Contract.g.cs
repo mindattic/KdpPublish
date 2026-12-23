@@ -56,6 +56,13 @@ public sealed record KdppublishStoreExportJsonResult(
     [property: JsonPropertyName("folder")] string Folder,
     [property: JsonPropertyName("summary")] string Summary);
 
+/// <param name="TargetId">The KDP page's DevTools target id, the only one the UiHost attaches to.</param>
+public sealed record KdppublishKdpOpenedParams(
+    [property: JsonPropertyName("targetId")] string TargetId,
+    [property: JsonPropertyName("debugPort"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? DebugPort = null);
+
+public sealed record KdppublishKdpOpenedResult();
+
 /// <param name="Version">The version our last confirmed publish uploaded.</param>
 public sealed record KdppublishManifestStateEntriesItemLocalPublishMarker(
     [property: JsonPropertyName("version")] long Version,
@@ -120,6 +127,7 @@ public static class KdpPublishMethodNames
     public const string BooksCover = "kdppublish.books.cover";
     public const string StoreImportJson = "kdppublish.store.importJson";
     public const string StoreExportJson = "kdppublish.store.exportJson";
+    public const string KdpOpened = "kdppublish.kdp.opened";
 }
 
 /// <summary>Each state path.</summary>
