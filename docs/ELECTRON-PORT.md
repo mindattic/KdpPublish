@@ -115,6 +115,9 @@ The host runs `window.ssPanel.<fn>(...)` through `TryExecuteScriptAsync` (`MainW
 
 `src/KdpPublish.Electron/contract.ts` (KP-T99) declares the calls and state paths above. The Bridge protocol has no
 host-to-Main requests, so the planned `kdp.navigate` / `kdp.url` requests to Main are not in the contract: the UiHost
-drives the KDP view over CDP (KP-T120), publishes its address and lock as state path `kdppublish.kdp`, and the address
-bar calls `kdppublish.kdp.navigate`, which refuses while a run or a bookshelf scan holds the pane (the WPF
-`AddressBar.NavigationGuard`, `MainWindow.xaml.cs:70-73,155-157`).
+drives the KDP view over CDP (KP-T120), publishes its address and lock as state path `kdppublish.kdp`. The pane is
+the kit's `EmbeddedBrowser` (KP-T118): Main owns the page (`createApp({ browsers: { kdp } })`, partition `persist:kdp`),
+keeps it over the right column, and its address bar navigates it directly. The bar refuses while `kdppublish.kdp` has a
+`blockedReason`: a run or a bookshelf scan, as the WPF `AddressBar.NavigationGuard` (`MainWindow.xaml.cs:70-73,155-157`).
+The host republishes it only when a run starts or ends so far; a scan has to as well (KP-T120). The renderer does not
+call `kdppublish.kdp.navigate`. A tour never opens the page.

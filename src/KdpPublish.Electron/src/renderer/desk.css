@@ -1,0 +1,33 @@
+/*
+ * The desk's layout. wwwroot/app.css's KDP palette maps onto the kit's tokens, light by default:
+ * page #EAEDED -> chrome, white header -> surface, #D5D9D9 lines -> chrome-border, #0F1111 text -> text,
+ * #565959 -> muted, #007185 links -> link, #F0F2F2 hover -> hover, #FFD814 Start -> the kit's primary Button.
+ */
+.desk {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--ma-chrome);
+  color: var(--ma-text);
+}
+
+.desk__columns {
+  display: grid;
+  flex: 1;
+  grid-template: minmax(0, 1fr) / 560px minmax(0, 1fr);
+  min-height: 0;
+}
+
+.desk__panel,
+.desk__kdp {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.desk__panel {
+  border-right: 1px solid var(--ma-chrome-border);
+}
