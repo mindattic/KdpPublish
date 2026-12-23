@@ -42,8 +42,4 @@ public interface IKdpPublishMethods
     /// <summary>Writes the KDP store out as JSON to a folder (was export-json).</summary>
     [HostMethod(KdpPublishMethodNames.StoreExportJson)]
     Task<KdppublishStoreExportJsonResult> StoreExportJsonAsync(KdppublishStoreExportJsonParams parameters, CancellationToken cancellationToken);
-
-    /// <summary>The KDP pane's address bar: navigates unless a run or a bookshelf scan holds the pane (was the AddressBar NavigationGuard).</summary>
-    [HostMethod(KdpPublishMethodNames.KdpNavigate)]
-    Task<KdppublishKdpNavigateResult> KdpNavigateAsync(KdppublishKdpNavigateParams parameters, CancellationToken cancellationToken);
 }

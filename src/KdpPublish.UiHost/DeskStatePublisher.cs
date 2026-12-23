@@ -22,7 +22,7 @@ public sealed class DeskStatePublisher(IElectronState state, PublishingDesk desk
 
     /// <summary>Why the KDP pane's address bar is locked right now (the WPF NavigationGuard); never null
     /// until the pane is connected.</summary>
-    public string? KdpBlockedReason() =>
+    private string? KdpBlockedReason() =>
         mode.Tour ? TourNotConnected
         : desk.IsRunning ? "Navigation is locked while a reconciliation run is in progress."
         : desk.ShelfScanBusy ? "Navigation is locked while the bookshelf is being scanned."

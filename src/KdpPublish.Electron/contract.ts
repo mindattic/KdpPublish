@@ -88,16 +88,6 @@ export default defineContract({
       result: t.object({ folder: t.string(), summary: t.string() }),
       description: "Writes the KDP store out as JSON to a folder (was export-json).",
     },
-    "kdppublish.kdp.navigate": {
-      params: t.object({
-        action: t.enum(["url", "back", "forward", "reload", "home"]),
-        url: t.optional(t.string().describe("The typed address, for action url.")),
-      }),
-      result: t.object({
-        blockedReason: t.nullable(t.string().describe("Why navigation is locked (a run or a shelf scan); null when done.")),
-      }),
-      description: "The KDP pane's address bar: navigates unless a run or a bookshelf scan holds the pane (was the AddressBar NavigationGuard).",
-    },
   },
   state: {
     "kdppublish.manifest": t.object({

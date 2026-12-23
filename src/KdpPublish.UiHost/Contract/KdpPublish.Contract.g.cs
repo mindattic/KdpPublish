@@ -56,23 +56,6 @@ public sealed record KdppublishStoreExportJsonResult(
     [property: JsonPropertyName("folder")] string Folder,
     [property: JsonPropertyName("summary")] string Summary);
 
-[JsonConverter(typeof(JsonStringEnumConverter<KdppublishKdpNavigateParamsAction>))]
-public enum KdppublishKdpNavigateParamsAction
-{
-    [JsonStringEnumMemberName("url")] Url,
-    [JsonStringEnumMemberName("back")] Back,
-    [JsonStringEnumMemberName("forward")] Forward,
-    [JsonStringEnumMemberName("reload")] Reload,
-    [JsonStringEnumMemberName("home")] Home,
-}
-
-public sealed record KdppublishKdpNavigateParams(
-    [property: JsonPropertyName("action")] KdppublishKdpNavigateParamsAction Action,
-    [property: JsonPropertyName("url"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Url = null);
-
-public sealed record KdppublishKdpNavigateResult(
-    [property: JsonPropertyName("blockedReason")] string? BlockedReason);
-
 /// <param name="Version">The version our last confirmed publish uploaded.</param>
 public sealed record KdppublishManifestStateEntriesItemLocalPublishMarker(
     [property: JsonPropertyName("version")] long Version,
@@ -137,7 +120,6 @@ public static class KdpPublishMethodNames
     public const string BooksCover = "kdppublish.books.cover";
     public const string StoreImportJson = "kdppublish.store.importJson";
     public const string StoreExportJson = "kdppublish.store.exportJson";
-    public const string KdpNavigate = "kdppublish.kdp.navigate";
 }
 
 /// <summary>Each state path.</summary>

@@ -48,14 +48,6 @@ public sealed class AppMethods(PublishingDesk desk, DeskStatePublisher publisher
         return new KdppublishStoreExportJsonResult(folder, summary);
     }
 
-    /// <summary>The address bar's guard; the pane itself is driven over CDP once it is connected (KP-T120).</summary>
-    public Task<KdppublishKdpNavigateResult> KdpNavigateAsync(KdppublishKdpNavigateParams parameters, CancellationToken cancellationToken)
-    {
-        var blocked = publisher.KdpBlockedReason();
-        if (blocked != null) publisher.Post($"⚠ {blocked}");
-        return Task.FromResult(new KdppublishKdpNavigateResult(blocked));
-    }
-
     private async Task<T> SetSignOffAsync<T>(IReadOnlyList<string> codes, bool ready, string action, Func<long, T> result)
     {
         if (TourDisabled(action)) return result(0);

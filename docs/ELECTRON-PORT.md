@@ -119,5 +119,8 @@ drives the KDP view over CDP (KP-T120), publishes its address and lock as state 
 the kit's `EmbeddedBrowser` (KP-T118): Main owns the page (`createApp({ browsers: { kdp } })`, partition `persist:kdp`),
 keeps it over the right column, and its address bar navigates it directly. The bar refuses while `kdppublish.kdp` has a
 `blockedReason`: a run or a bookshelf scan, as the WPF `AddressBar.NavigationGuard` (`MainWindow.xaml.cs:70-73,155-157`).
-The host republishes it only when a run starts or ends so far; a scan has to as well (KP-T120). The renderer does not
-call `kdppublish.kdp.navigate`. A tour never opens the page.
+The host republishes it only when a run starts or ends so far; a scan has to as well (KP-T120).
+
+A page that asks for a new window gets it in the pane, and its alerts, confirms and leave-page questions are answered OK
+and logged by Main (`popups: "pane"`, `dialogs: "accept"`), as the WPF pane's `NewWindowRequested` and
+`ScriptDialogOpening` handlers. A tour never opens the page.

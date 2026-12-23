@@ -210,52 +210,6 @@
         ],
         "additionalProperties": false
       }
-    },
-    "kdppublish.kdp.navigate": {
-      "description": "The KDP pane's address bar: navigates unless a run or a bookshelf scan holds the pane (was the AddressBar NavigationGuard).",
-      "params": {
-        "type": "object",
-        "properties": {
-          "action": {
-            "type": "string",
-            "enum": [
-              "url",
-              "back",
-              "forward",
-              "reload",
-              "home"
-            ]
-          },
-          "url": {
-            "type": "string",
-            "description": "The typed address, for action url."
-          }
-        },
-        "required": [
-          "action"
-        ],
-        "additionalProperties": false
-      },
-      "result": {
-        "type": "object",
-        "properties": {
-          "blockedReason": {
-            "anyOf": [
-              {
-                "type": "string",
-                "description": "Why navigation is locked (a run or a shelf scan); null when done."
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "blockedReason"
-        ],
-        "additionalProperties": false
-      }
     }
   },
   "state": {
