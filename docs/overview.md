@@ -14,6 +14,9 @@ than a sibling project. See `NuGet.config` for how that's wired, and bump the ve
 `Prose.Core` package under `lib/local-packages/` when Prose.Core changes in a way this
 app needs.
 
+There are two front ends over the same desk logic (`src/KdpPublish.Core`): the WPF app described on this page, which is
+the one `run.ps1` deploys, and the Electron port that is to replace it (see [The Electron app](#the-electron-app)).
+
 ## Scope
 
 The complete product, every epic, feature and story built or still to build, is in [SPEC.md](SPEC.md). The current
@@ -41,6 +44,40 @@ KDP login session lives under `%LocalAppData%\MindAttic\KdpPublish\` and survive
 .\run.ps1 -Redeploy -DryRun                # print what would be built and launched
 ```
 
+## The Electron app
+
+`KdpPublish.Electron` is being built beside the WPF app and becomes the default only after a recorded parity check
+(SPEC.md, "Electron app"). `run.ps1` doesn't build or deploy it yet. It has two parts:
+
+- **`src/KdpPublish.Electron`**: the window, on the MindAttic.Components Electron kit. The desk panel is a 560 px column
+  beside the KDP page, which has its own address bar and keeps its Amazon sign-in in the app's own profile, apart from
+  the WPF app's.
+- **`src/KdpPublish.UiHost`**: the .NET backend it starts. It runs the desk, answers the panel over a local
+  connection, and drives the KDP page.
+
+To build and run it from source (`npm install` comes first: the UiHost build uses a tool it installs):
+
+```
+cd src\KdpPublish.Electron
+npm install
+dotnet build ..\KdpPublish.UiHost\KdpPublish.UiHost.csproj
+npm run dev
+```
+
+**Ports**, all on 127.0.0.1:
+
+| Port | What for |
+|---|---|
+| 9369, or a free one when it is taken | Chromium's DevTools port, through which the UiHost drives the KDP page. Open for as long as the app runs, with no password: any program on this computer can reach the signed-in page. A tour opens none. |
+| a free one | The UiHost's connection to the window. Set `MINDATTIC_UIHOST_PORT` to fix it. |
+
+**Databases:** the UiHost runs none of Prose's background services, as in the WPF app. It uses the Prose database
+for the book list and publishing passes, and keeps the KDP store and its log in local SQLite files. A tour (`--tour`) shows sample
+books and opens no database at all, its log included.
+
+The other launch modes below aren't passed on to the Electron app yet (KP-T121). How each part of the WPF app maps to
+this one is in [ELECTRON-PORT.md](ELECTRON-PORT.md).
+
 ## Observing a live run
 
 KdpPublish uses AutoWebNav's Live Observation and Session Recording (see the
@@ -50,6 +87,8 @@ JobHunt and Automata:
 - The window title shows the instance's PID (`KdpPublish - PID: <n>`), and the app registers
   itself in `%LocalAppData%\MindAttic\AutoWebNav\instances` with a local CDP port per pane:
   `panel` (preferred 9368) and `board`, the KDP site (preferred 9369).
+- The Electron app registers under the same name and pane names, with both panes on its one DevTools port (9369 or a
+  free one) and the UiHost's PID. Its window title has no PID.
 - The control panel exposes `window.__awnObserve`: whether a run is going, a one-line summary
   (selected / tracked / counts by status), the selected codes, and the panel log.
 - Follow it from the AutoWebNav repo:
@@ -63,6 +102,7 @@ JobHunt and Automata:
 - Every session is recorded: everything done in the KDP pane, by you or by the automation, is
   saved to Downloads as `KdpPublish-session-<timestamp>.autowebnav-recording.json`, rewritten as
   it goes and a final time when the window closes. (This replaced the Spectator Mode button.)
+  The Electron app's recording leaves out more, such as what is typed on Amazon's sign-in pages.
 
 ## Status from the KDP bookshelf
 
@@ -128,6 +168,7 @@ set `KDPPUBLISH_NO_PSST=1` to keep alerts to the log.
 
 ## One-off diagnostic launch modes
 
+- `KdpPublish.exe --tour` — demo mode: five sample books, never connects to KDP.
 - `KdpPublish.exe --diagnose <CODE> [details|content|pricing]` — read-only DOM
   snapshot of a book's KDP page (buttons, checkboxes, dialogs, banners, iframes, body
   text), written to `tools/kdp/diagnose-<CODE>-<step>-<timestamp>.json`.

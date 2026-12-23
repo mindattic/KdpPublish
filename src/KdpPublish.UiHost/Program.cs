@@ -9,9 +9,16 @@ using Prose.Core.Kdp;
 var mode = Environment.GetEnvironmentVariable("MINDATTIC_TOUR") == "1" ? new LaunchMode { Tour = true } : LaunchMode.Parse(args);
 
 var builder = WebApplication.CreateBuilder(args);
-builder.AddElectronHost(host => host.SingleInstance = true);
+builder.AddElectronHost(host =>
+{
+    host.SingleInstance = true;
+    // A tour opens no database, the log's SQLite file included; it logs to the console only.
+    host.UseMindAtticLog = !mode.Tour;
+});
 builder.Services
-    .AddProseServices()
+    // Not AddProseServices: this host starts, so Prose's background services (home stats, search warmup) would run and
+    // query the Prose database, even in a tour. The WPF app never starts its host, so they never ran there.
+    .AddProseCoreServices()
     .AddSingleton(mode)
     // The KDP store is migrated (and its first-run import run) when the desk first waits for it; a tour never opens it.
     .AddSingleton(sp => new PublishingDesk(sp, () => sp.GetRequiredService<KdpStore>().EnsureReadyAsync()))
