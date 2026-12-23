@@ -20,14 +20,15 @@ public sealed class DeskDiagnostics(IServiceProvider services, Func<Task> storeR
     private static Task WriteDumpAsync(string path, string content) =>
         ArtifactWriter.WriteTextAsync(Path.GetDirectoryName(path)!, Path.GetFileName(path), content, DumpArtifact);
 
-    /// <summary>Runs the diagnostic <paramref name="mode"/> asks for, if any.</summary>
-    public Task RunAsync(LaunchMode mode)
+    /// <summary>Runs the diagnostic <paramref name="mode"/> asks for, if any. False when it wrote nothing: no
+    /// diagnostic asked for, or the KDP store has no titleId for the book.</summary>
+    public Task<bool> RunAsync(LaunchMode mode)
     {
         if (mode.CrawlCategories is { } crawl) return RunCrawlCategoriesAsync(crawl.NodeCode, crawl.StartPath, crawl.MaxDepth);
         if (mode.ProbeCategoriesNodeCode is { } probe) return RunProbeCategoriesAsync(probe);
         if (mode.Diagnose is { } diagnose) return RunDiagnoseAsync(diagnose.NodeCode, diagnose.Step);
         if (mode.ScanBookshelf) return RunScanBookshelfAsync();
-        return Task.CompletedTask;
+        return Task.FromResult(false);
     }
 
     /// <summary>
@@ -36,7 +37,7 @@ public sealed class DeskDiagnostics(IServiceProvider services, Func<Task> storeR
     /// never our own DB bookkeeping. Read-only: never clicks anything. Written to
     /// tools/kdp/bookshelf-scan-&lt;timestamp&gt;.json.
     /// </summary>
-    public async Task RunScanBookshelfAsync()
+    public async Task<bool> RunScanBookshelfAsync()
     {
 
         Console.WriteLine("[scan-bookshelf] Navigating to the bookshelf…");
@@ -50,6 +51,7 @@ public sealed class DeskDiagnostics(IServiceProvider services, Func<Task> storeR
         await WriteDumpAsync(outPath, dump);
         Console.WriteLine($"[scan-bookshelf] Wrote {outPath}");
         Console.WriteLine(dump);
+        return true;
     }
 
     private const string BookshelfScanScript = """
@@ -105,10 +107,10 @@ public sealed class DeskDiagnostics(IServiceProvider services, Func<Task> storeR
     /// that never leave the Content step) can be diagnosed against the real live DOM instead of
     /// guessed at from the operator log alone. Never clicks or types anything.
     /// </summary>
-    public async Task RunDiagnoseAsync(string nodeCode, string step)
+    public async Task<bool> RunDiagnoseAsync(string nodeCode, string step)
     {
         var detailsUrl = await ResolveDetailsUrlAsync(nodeCode);
-        if (detailsUrl == null) return;
+        if (detailsUrl == null) return false;
         var url = detailsUrl.Replace("/details", $"/{step}");
 
         Console.WriteLine($"[diagnose] Navigating to {url}");
@@ -123,6 +125,7 @@ public sealed class DeskDiagnostics(IServiceProvider services, Func<Task> storeR
         await WriteDumpAsync(outPath, dump);
         Console.WriteLine($"[diagnose] Wrote {outPath}");
         Console.WriteLine(dump);
+        return true;
     }
 
     private const string DiagnoseScript = """
@@ -254,10 +257,10 @@ public sealed class DeskDiagnostics(IServiceProvider services, Func<Task> storeR
     })()
     """;
 
-    public async Task RunProbeCategoriesAsync(string nodeCode)
+    public async Task<bool> RunProbeCategoriesAsync(string nodeCode)
     {
         var detailsUrl = await ResolveDetailsUrlAsync(nodeCode);
-        if (detailsUrl == null) return;
+        if (detailsUrl == null) return false;
 
         Console.WriteLine($"[probe-categories] Opening categories modal via {nodeCode}'s Details page…");
         var result = await CategoryTreeCrawler.ProbeAsync(browser, detailsUrl, CancellationToken.None);
@@ -268,6 +271,7 @@ public sealed class DeskDiagnostics(IServiceProvider services, Func<Task> storeR
         var outPath = Path.Combine(repoRoot, "tools", "kdp", "category-probe.json");
         await WriteDumpAsync(outPath, result);
         Console.WriteLine($"[probe-categories] Wrote {outPath}");
+        return true;
     }
 
     public async Task<string?> ResolveDetailsUrlAsync(string nodeCode)
@@ -289,10 +293,10 @@ public sealed class DeskDiagnostics(IServiceProvider services, Func<Task> storeR
     /// visit reloads the page fresh instead of saving). The tree is saved to the KDP store and
     /// exported to tools/kdp/category-tree-&lt;slug&gt;.json (the committed reference copy).
     /// </summary>
-    public async Task RunCrawlCategoriesAsync(string nodeCode, string[] startPath, int? maxDepth)
+    public async Task<bool> RunCrawlCategoriesAsync(string nodeCode, string[] startPath, int? maxDepth)
     {
         var detailsUrl = await ResolveDetailsUrlAsync(nodeCode);
-        if (detailsUrl == null) return;
+        if (detailsUrl == null) return false;
 
         var repoRoot = KdpManifestService.FindRepoRoot();
         Console.WriteLine($"[crawl-categories] Starting: {string.Join(" > ", startPath)} (via {nodeCode}'s Details page, never saved, maxDepth={maxDepth?.ToString() ?? "unbounded"})");
@@ -312,5 +316,6 @@ public sealed class DeskDiagnostics(IServiceProvider services, Func<Task> storeR
         var outPath = Path.Combine(repoRoot, "tools", "kdp", $"{KdpJsonTransfer.CategoryTreePrefix}{slug}.json");
         await WriteDumpAsync(outPath, KdpJsonTransfer.RenderCategoryTree(root));
         Console.WriteLine($"[crawl-categories] Done. Saved '{slug}' to the KDP store and exported {outPath}");
+        return true;
     }
 }

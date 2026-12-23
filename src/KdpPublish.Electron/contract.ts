@@ -96,6 +96,16 @@ export default defineContract({
       result: t.object({}),
       description: "Main opened the KDP page, or met a new UiHost: the UiHost attaches to it and drives it from now on. Never called in a tour.",
     },
+    "kdppublish.launch.run": {
+      params: t.object({
+        args: t.array(t.string()).describe("The launch's own arguments; a UiHost started with others runs nothing."),
+      }),
+      result: t.object({
+        quit: t.boolean().describe("A diagnostic mode wrote its file and nothing else is going, so the app should close."),
+      }),
+      description:
+        "Runs the command line's launch mode. Main calls it once per launch, when the KDP page is first attached. Answers when a diagnostic mode has ended, or at once for an auto-run, whose progress arrives as any pass's. Never called in a tour.",
+    },
   },
   state: {
     "kdppublish.manifest": t.object({

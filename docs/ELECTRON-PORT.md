@@ -33,20 +33,36 @@ ticket dumps, generated portfolio/waterfall docs and `_recovery` scratch left ou
 | mindattic.com project page | `MindAttic.Web/mindattic.com/projects/projects.json:212-217`, `projects/kdppublish/index.htm` | title and GitHub link, no exe | **kept** |
 
 Not found anywhere: named pipes, mutexes (WPF allows several desks; Electron adds the kit's single-instance lock, and
-a second `KdpPublish.Electron.exe CODE1,CODE2` hands its argv to the first), an `x://` protocol, app-bus source names,
+a second `KdpPublish.Electron.exe CODE1,CODE2` starts no pass in the first and says so), an `x://` protocol, app-bus source names,
 MindAttic.Scheduler jobs, Orchestrator or live Launcher settings entries. No **shim** is needed: no compiled binary
 names `KdpPublish.exe`.
 
 ## Command-line switches
 
-All are parsed in `KdpPublish/App.xaml.cs` and each opens the window in a mode. In Electron they go to
-`KdpPublish.Electron.exe` through `createApp({ launch })` and are forwarded to the UiHost (KP-T121); none is headless.
+Core's `LaunchMode` parses them for both apps, and each opens the window in a mode; none is headless. In Electron
+(KP-T121) Main starts the UiHost with them, without Chromium's own switches (`src/main/launchArgs.ts`), and asks it to run
+the mode with `kdppublish.launch.run` (`LaunchRunner`) once the KDP page is attached.
+
+| Mode | On KDP | On this computer | Exit |
+|---|---|---|---|
+| `CODE1,CODE2` | **publishes and republishes** the signed-off books among them | KDP store, run log | stays open |
+| `--diagnose`, `--scan-bookshelf`, `--probe-categories` | reads | a file in `tools/kdp` | WPF stays open; Electron closes with 0 once the file is written |
+| `--crawl-categories` | reads; opens the Categories modal and picks in it, never saves | the KDP store's category tree and a file in `tools/kdp` | as above |
+| `--tour` | never connects | nothing | stays open |
+| none, or a switch that isn't known | reads the bookshelf | | stays open |
+
+- **Once per launch:** Main asks one time, whatever comes of it. A restarted UiHost has the same arguments but isn't
+  asked; a UiHost left over from an earlier launch refuses.
+- **A second launch** runs nothing in the open desk: a message says to close it first. In WPF each launch had its own window.
+- **Unknown switches:** the WPF app took a first argument it didn't know as book codes, so `MXG,--diagnose` published
+  MXG. Now any switch that isn't known, or that follows a code list, starts nothing, and the panel log says why (both apps).
+- **`--tour` anywhere** on the line turns every other mode off.
 
 | Switch | Where | What it does | Electron |
 |---|---|---|---|
 | `--tour` | `App.xaml.cs:51-55`, `MainWindow.Tour.cs` | five sample books, the KDP pane shows a local "Demo mode" page, every action but cover preview is disabled; never connects to KDP | `launchInfo().tour`, `MINDATTIC_TOUR=1` for the UiHost, which serves the same sample books (KP-T124 stays green) |
-| `CODE1,CODE2` (argv[0]) | `App.xaml.cs:110-111`, `MainWindow.xaml.cs:538-552` | auto-runs the sequential pass for those codes once the manifest loads | `launch` maps a bare comma list to the run; on a second launch the first window runs it |
-| `--diagnose <CODE> [details\|content\|pricing]` | `App.xaml.cs:85-90` | read-only DOM snapshot of a book's KDP page to `tools/kdp/diagnose-*.json` | forwarded; the snapshot runs through `kdp.*` |
+| `CODE1,CODE2` (argv[0]) | `App.xaml.cs:110-111`, `MainWindow.xaml.cs:538-552` | auto-runs the sequential pass for those codes once the manifest loads | forwarded |
+| `--diagnose <CODE> [details\|content\|pricing]` | `App.xaml.cs:85-90` | read-only DOM snapshot of a book's KDP page to `tools/kdp/diagnose-*.json` | forwarded |
 | `--scan-bookshelf` | `App.xaml.cs:98-102` | reads every bookshelf row's real status to `tools/kdp/bookshelf-scan-*.json` | forwarded |
 | `--crawl-categories <CODE> [maxDepth] <level0> [level1 ...]` | `App.xaml.cs:65-73` | read-only walk of KDP's Categories modal, saved to the store and `tools/kdp/category-tree-<slug>.json` | forwarded |
 | `--probe-categories <CODE>` | `App.xaml.cs:74-78` | read-only probe of the Categories modal | forwarded |

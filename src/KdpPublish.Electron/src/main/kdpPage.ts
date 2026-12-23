@@ -9,14 +9,20 @@ export const KDP_BROWSER = "kdp";
 /** The UiHost gives attaching 30 s, after any attaching already going. */
 const OPENED_TIMEOUT_MS = 90_000;
 const RETRY_MS = 10_000;
+/** A category crawl may take hours. */
+const LAUNCH_TIMEOUT_MS = 24 * 60 * 60_000;
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /**
  * Tells the UiHost which page is the KDP pane's, by its DevTools target id, each time one opens and each time a UiHost
  * connects (it may have restarted). The UiHost attaches to that page and no other.
+ *
+ * The first time it has, it is asked to run the launch mode of `launchArgs`, if there are any. Once, whatever comes of it:
+ * a mode may publish, so it is not asked again when the call fails, the page is reopened or the UiHost restarts. `quit`
+ * is called when a diagnostic mode is done.
  */
-export function announceKdpPage(kit: MindAtticApp, backend: BackendSupervisor): void {
+export function announceKdpPage(kit: MindAtticApp, backend: BackendSupervisor, launchArgs: readonly string[], quit: () => void): void {
   const log = kit.logger.forCategory("kdp");
   const client = new BridgeClient({
     transport: async () => {
@@ -30,6 +36,18 @@ export function announceKdpPage(kit: MindAtticApp, backend: BackendSupervisor): 
   const connection = new BridgeConnection(client, { retryUnauthorizedOnce: true });
   let connected = false;
   let retry: NodeJS.Timeout | undefined;
+  let launchPending = launchArgs.length > 0;
+
+  const runLaunchMode = async (): Promise<void> => {
+    if (!launchPending) return;
+    launchPending = false;
+    try {
+      const done = await connection.call("kdppublish.launch.run", { args: launchArgs }, { timeoutMs: LAUNCH_TIMEOUT_MS });
+      if ((done as { quit: boolean }).quit) quit();
+    } catch (error) {
+      log("warn", `"${launchArgs.join(" ")}" was asked for once and won't be again: ${messageOf(error)}`);
+    }
+  };
 
   const announce = async (): Promise<void> => {
     clearTimeout(retry);
@@ -42,6 +60,7 @@ export function announceKdpPage(kit: MindAtticApp, backend: BackendSupervisor): 
         { targetId: page.getOrCreateDevToolsTargetId(), ...(port === undefined ? {} : { debugPort: port }) },
         { timeoutMs: OPENED_TIMEOUT_MS },
       );
+      void runLaunchMode();
     } catch (error) {
       log("warn", `The UiHost isn't driving the KDP page: ${messageOf(error)}`);
       clearTimeout(retry);

@@ -75,7 +75,7 @@ npm run dev
 for the book list and publishing passes, and keeps the KDP store and its log in local SQLite files. A tour (`--tour`) shows sample
 books and opens no database at all, its log included.
 
-The other launch modes below aren't passed on to the Electron app yet (KP-T121). How each part of the WPF app maps to
+`KdpPublish.Electron.exe` takes the launch modes below (from source: `npm run dev -- --scan-bookshelf`). How each part of the WPF app maps to
 this one is in [ELECTRON-PORT.md](ELECTRON-PORT.md).
 
 ## Observing a live run
@@ -184,3 +184,13 @@ set `KDPPUBLISH_NO_PSST=1` to keep alerts to the log.
 
 All of the above never click or type anything except the auto-run codes mode, which drives
 the real publish automation.
+
+A misspelled switch, or one without the book it needs, starts nothing: the desk opens and its log says why.
+
+In the Electron app:
+
+- The mode starts when the KDP page is connected, once per launch. A restarted backend or a reloaded page never starts
+  it again.
+- A diagnostic mode closes the app when its file is written, with exit code 0. When it fails, the app stays open and the
+  log says why. The WPF app always stays open.
+- Only one KdpPublish runs at a time. Starting it with a mode while it is open shows a message and runs nothing.

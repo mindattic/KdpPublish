@@ -193,6 +193,7 @@ public partial class MainWindow : Window
                 case "ready":
                     await desk.EnsureStoreAsync();
                     await desk.RefreshManifestAsync();
+                    if (mode.Problem is { } problem) await PostLogAsync(problem);
                     if (autoRunCodes != null && !autoRunTriggered)
                     {
                         autoRunTriggered = true;

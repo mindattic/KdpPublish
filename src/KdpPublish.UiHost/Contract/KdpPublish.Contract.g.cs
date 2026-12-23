@@ -63,6 +63,14 @@ public sealed record KdppublishKdpOpenedParams(
 
 public sealed record KdppublishKdpOpenedResult();
 
+/// <param name="Args">The launch's own arguments; a UiHost started with others runs nothing.</param>
+public sealed record KdppublishLaunchRunParams(
+    [property: JsonPropertyName("args")] IReadOnlyList<string> Args);
+
+/// <param name="Quit">A diagnostic mode wrote its file and nothing else is going, so the app should close.</param>
+public sealed record KdppublishLaunchRunResult(
+    [property: JsonPropertyName("quit")] bool Quit);
+
 /// <param name="Version">The version our last confirmed publish uploaded.</param>
 public sealed record KdppublishManifestStateEntriesItemLocalPublishMarker(
     [property: JsonPropertyName("version")] long Version,
@@ -128,6 +136,7 @@ public static class KdpPublishMethodNames
     public const string StoreImportJson = "kdppublish.store.importJson";
     public const string StoreExportJson = "kdppublish.store.exportJson";
     public const string KdpOpened = "kdppublish.kdp.opened";
+    public const string LaunchRun = "kdppublish.launch.run";
 }
 
 /// <summary>Each state path.</summary>

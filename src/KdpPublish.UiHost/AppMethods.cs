@@ -5,7 +5,8 @@ namespace KdpPublish.UiHost;
 
 /// <summary>The contract's methods (contract.ts in the Electron app), each the WPF panel's WebView2 message it
 /// replaces, over the <see cref="PublishingDesk"/>. In a tour only the cover answers; the rest are disabled.</summary>
-public sealed class AppMethods(PublishingDesk desk, DeskThread thread, KdpPane pane, DeskStatePublisher publisher, LaunchMode mode) : IKdpPublishMethods
+public sealed class AppMethods(PublishingDesk desk, DeskThread thread, KdpPane pane, DeskStatePublisher publisher, LaunchRunner launch, LaunchMode mode)
+    : IKdpPublishMethods
 {
     public Task<KdppublishRunStartResult> RunStartAsync(KdppublishRunStartParams parameters, CancellationToken cancellationToken)
     {
@@ -24,6 +25,9 @@ public sealed class AppMethods(PublishingDesk desk, DeskThread thread, KdpPane p
         await pane.OpenedAsync(parameters.TargetId, (int?)parameters.DebugPort);
         return new KdppublishKdpOpenedResult();
     }
+
+    public async Task<KdppublishLaunchRunResult> LaunchRunAsync(KdppublishLaunchRunParams parameters, CancellationToken cancellationToken) =>
+        new(await launch.RunAsync(parameters.Args));
 
     public async Task<KdppublishBooksMarkUnpublishedResult> BooksMarkUnpublishedAsync(KdppublishBooksMarkUnpublishedParams parameters, CancellationToken cancellationToken)
     {

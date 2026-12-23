@@ -46,4 +46,8 @@ public interface IKdpPublishMethods
     /// <summary>Main opened the KDP page, or met a new UiHost: the UiHost attaches to it and drives it from now on. Never called in a tour.</summary>
     [HostMethod(KdpPublishMethodNames.KdpOpened)]
     Task<KdppublishKdpOpenedResult> KdpOpenedAsync(KdppublishKdpOpenedParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>Runs the command line's launch mode. Main calls it once per launch, when the KDP page is first attached. Answers when a diagnostic mode has ended, or at once for an auto-run, whose progress arrives as any pass's. Never called in a tour.</summary>
+    [HostMethod(KdpPublishMethodNames.LaunchRun)]
+    Task<KdppublishLaunchRunResult> LaunchRunAsync(KdppublishLaunchRunParams parameters, CancellationToken cancellationToken);
 }

@@ -19,6 +19,10 @@ public sealed class DeskStatePublisher(IElectronState state, PublishingDesk desk
     public const string TourNotConnected = "Demo mode: sample books only, not connected to Amazon KDP.";
 
     private readonly List<string> lines = new();
+    private readonly TaskCompletionSource<bool> loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Completes when the first load of the book list is over: whether it worked. Never in a tour.</summary>
+    public Task<bool> Loaded => loaded.Task;
 
     /// <summary>Why the KDP pane's address bar is locked right now (the WPF NavigationGuard); never null
     /// until the pane is connected.</summary>
@@ -74,11 +78,14 @@ public sealed class DeskStatePublisher(IElectronState state, PublishingDesk desk
         {
             await desk.EnsureStoreAsync();
             await desk.RefreshManifestAsync();
+            loaded.TrySetResult(true);
         }
         catch (Exception ex)
         {
             desk.Post($"⚠ Loading the manifest failed: {ex.Message}");
+            loaded.TrySetResult(false);
         }
+        if (mode.Problem is { } problem) desk.Post(problem);
     }
 
     private void OnChanged(string slice)
