@@ -43,12 +43,14 @@ public sealed record KdppublishBooksCoverParams(
 public sealed record KdppublishBooksCoverResult(
     [property: JsonPropertyName("dataUri")] string? DataUri);
 
-public sealed record KdppublishStoreImportJsonParams();
+public sealed record KdppublishStoreImportJsonParams(
+    [property: JsonPropertyName("fromDir"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? FromDir = null);
 
 public sealed record KdppublishStoreImportJsonResult(
     [property: JsonPropertyName("summary")] string Summary);
 
-public sealed record KdppublishStoreExportJsonParams();
+public sealed record KdppublishStoreExportJsonParams(
+    [property: JsonPropertyName("toDir"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ToDir = null);
 
 public sealed record KdppublishStoreExportJsonResult(
     [property: JsonPropertyName("folder")] string Folder,

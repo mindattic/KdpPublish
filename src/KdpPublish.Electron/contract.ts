@@ -73,14 +73,20 @@ export default defineContract({
       description: "The book's cover for the preview modal (was get-cover and onCoverImage).",
     },
     "kdppublish.store.importJson": {
-      params: t.object({}),
+      params: t.object({
+        fromDir: t.optional(t.string().describe("The folder to read, laid out as an export; tools/kdp when left out.")),
+      }),
       result: t.object({ summary: t.string() }),
-      description: "Merges tools/kdp JSON into the KDP store, as prose --kdp-import (was import-json).",
+      description: "Merges a folder of KDP JSON into the KDP store, as prose --kdp-import (was import-json).",
     },
     "kdppublish.store.exportJson": {
-      params: t.object({}),
+      params: t.object({
+        toDir: t.optional(
+          t.string().describe("The folder to write; a new one under %LocalAppData%\\MindAttic\\Prose\\kdp-export when left out."),
+        ),
+      }),
       result: t.object({ folder: t.string(), summary: t.string() }),
-      description: "Writes the KDP store out as JSON to a new folder under %LocalAppData%\\MindAttic\\Prose\\kdp-export (was export-json).",
+      description: "Writes the KDP store out as JSON to a folder (was export-json).",
     },
     "kdppublish.kdp.navigate": {
       params: t.object({

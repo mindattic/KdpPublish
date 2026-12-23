@@ -108,12 +108,12 @@ public sealed partial class PublishingDesk(IServiceProvider services, Func<Task>
         await RefreshManifestAsync();
     }
 
-    /// <summary>"Import JSON": merges tools/kdp (title-ids.json, category trees, logs, and any
+    /// <summary>"Import JSON": merges <paramref name="fromDir"/> or tools/kdp (title-ids.json, category trees, logs, and any
     /// publish-markers/ folder an export left there) into the KDP store — the same as
     /// <c>prose --kdp-import</c>.</summary>
-    public async Task<string> ImportJsonAsync()
+    public async Task<string> ImportJsonAsync(string? fromDir = null)
     {
-        var from = KdpPaths.ResolveToolsDir();
+        var from = fromDir ?? KdpPaths.ResolveToolsDir();
         var counts = await Get<KdpJsonTransfer>().ImportAsync(new KdpImportRequest { FromDir = from });
         var summary = $"Imported JSON from {from}: {counts}.";
         Say(summary);
@@ -122,10 +122,10 @@ public sealed partial class PublishingDesk(IServiceProvider services, Func<Task>
     }
 
     /// <summary>"Export JSON": writes the KDP store out as JSON in the original shapes to a new
-    /// folder under %LocalAppData% — the same as <c>prose --kdp-export</c>.</summary>
-    public async Task<(string Folder, string Summary)> ExportJsonAsync()
+    /// folder under %LocalAppData%, or to <paramref name="toDir"/> — the same as <c>prose --kdp-export</c>.</summary>
+    public async Task<(string Folder, string Summary)> ExportJsonAsync(string? toDir = null)
     {
-        var to = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        var to = toDir ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "MindAttic", "Prose", "kdp-export", DateTime.Now.ToString("yyyyMMdd-HHmmss"));
         var counts = await Get<KdpJsonTransfer>().ExportAsync(new KdpExportRequest { ToDir = to });
         var summary = $"Exported JSON to {to}: {counts}.";

@@ -38,13 +38,13 @@ public sealed class AppMethods(PublishingDesk desk, DeskStatePublisher publisher
     public async Task<KdppublishStoreImportJsonResult> StoreImportJsonAsync(KdppublishStoreImportJsonParams parameters, CancellationToken cancellationToken)
     {
         if (TourDisabled("import JSON")) return new KdppublishStoreImportJsonResult("Demo mode: import is disabled.");
-        return new KdppublishStoreImportJsonResult(await desk.ImportJsonAsync());
+        return new KdppublishStoreImportJsonResult(await desk.ImportJsonAsync(parameters.FromDir));
     }
 
     public async Task<KdppublishStoreExportJsonResult> StoreExportJsonAsync(KdppublishStoreExportJsonParams parameters, CancellationToken cancellationToken)
     {
         if (TourDisabled("export JSON")) return new KdppublishStoreExportJsonResult("", "Demo mode: export is disabled.");
-        var (folder, summary) = await desk.ExportJsonAsync();
+        var (folder, summary) = await desk.ExportJsonAsync(parameters.ToDir);
         return new KdppublishStoreExportJsonResult(folder, summary);
     }
 

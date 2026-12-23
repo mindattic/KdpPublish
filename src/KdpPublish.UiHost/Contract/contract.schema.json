@@ -156,10 +156,15 @@
       }
     },
     "kdppublish.store.importJson": {
-      "description": "Merges tools/kdp JSON into the KDP store, as prose --kdp-import (was import-json).",
+      "description": "Merges a folder of KDP JSON into the KDP store, as prose --kdp-import (was import-json).",
       "params": {
         "type": "object",
-        "properties": {},
+        "properties": {
+          "fromDir": {
+            "type": "string",
+            "description": "The folder to read, laid out as an export; tools/kdp when left out."
+          }
+        },
         "required": [],
         "additionalProperties": false
       },
@@ -177,10 +182,15 @@
       }
     },
     "kdppublish.store.exportJson": {
-      "description": "Writes the KDP store out as JSON to a new folder under %LocalAppData%\\MindAttic\\Prose\\kdp-export (was export-json).",
+      "description": "Writes the KDP store out as JSON to a folder (was export-json).",
       "params": {
         "type": "object",
-        "properties": {},
+        "properties": {
+          "toDir": {
+            "type": "string",
+            "description": "The folder to write; a new one under %LocalAppData%\\MindAttic\\Prose\\kdp-export when left out."
+          }
+        },
         "required": [],
         "additionalProperties": false
       },

@@ -1,0 +1,10 @@
+.desk-limit {
+  flex-shrink: 0;
+  margin: var(--ma-space-2) var(--ma-space-4);
+  padding: var(--ma-space-3) var(--ma-space-4);
+  border: 1px solid color-mix(in srgb, var(--ma-warn) 45%, transparent);
+  border-radius: var(--ma-radius-sm);
+  background: color-mix(in srgb, var(--ma-warn) 14%, transparent);
+  color: var(--ma-text);
+  font-size: var(--ma-text-sm);
+}

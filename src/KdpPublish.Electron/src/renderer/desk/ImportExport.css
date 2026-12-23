@@ -1,0 +1,19 @@
+.desk-transfer {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: var(--ma-space-3);
+  padding: var(--ma-space-4) var(--ma-space-4) 0;
+}
+
+.desk-transfer > button {
+  flex: 1 1 30%;
+}
+
+.desk-transfer__error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ma-bad);
+  font-size: var(--ma-text-sm);
+  overflow-wrap: anywhere;
+}

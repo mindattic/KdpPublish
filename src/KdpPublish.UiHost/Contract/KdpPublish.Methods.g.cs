@@ -35,11 +35,11 @@ public interface IKdpPublishMethods
     [HostMethod(KdpPublishMethodNames.BooksCover)]
     Task<KdppublishBooksCoverResult> BooksCoverAsync(KdppublishBooksCoverParams parameters, CancellationToken cancellationToken);
 
-    /// <summary>Merges tools/kdp JSON into the KDP store, as prose --kdp-import (was import-json).</summary>
+    /// <summary>Merges a folder of KDP JSON into the KDP store, as prose --kdp-import (was import-json).</summary>
     [HostMethod(KdpPublishMethodNames.StoreImportJson)]
     Task<KdppublishStoreImportJsonResult> StoreImportJsonAsync(KdppublishStoreImportJsonParams parameters, CancellationToken cancellationToken);
 
-    /// <summary>Writes the KDP store out as JSON to a new folder under %LocalAppData%\MindAttic\Prose\kdp-export (was export-json).</summary>
+    /// <summary>Writes the KDP store out as JSON to a folder (was export-json).</summary>
     [HostMethod(KdpPublishMethodNames.StoreExportJson)]
     Task<KdppublishStoreExportJsonResult> StoreExportJsonAsync(KdppublishStoreExportJsonParams parameters, CancellationToken cancellationToken);
 
