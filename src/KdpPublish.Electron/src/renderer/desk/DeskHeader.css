@@ -1,0 +1,15 @@
+.desk-header {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: var(--ma-space-2);
+  padding: var(--ma-space-4) var(--ma-space-5);
+  border-bottom: 1px solid var(--ma-chrome-border);
+  background: var(--ma-surface);
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+}
+
+.desk-header__checked {
+  margin-left: auto;
+}

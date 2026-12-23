@@ -3,6 +3,10 @@
  * page #EAEDED -> chrome, white header -> surface, #D5D9D9 lines -> chrome-border, #0F1111 text -> text,
  * #565959 -> muted, #007185 links -> link, #F0F2F2 hover -> hover, #FFD814 Start -> the kit's primary Button.
  */
+body {
+  margin: 0;
+}
+
 .desk {
   display: flex;
   flex-direction: column;
@@ -30,4 +34,11 @@
 
 .desk__panel {
   border-right: 1px solid var(--ma-chrome-border);
+}
+
+.desk__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }

@@ -1,0 +1,114 @@
+.desk-books {
+  flex: 1;
+  min-height: 0;
+  padding: var(--ma-space-4);
+  overflow-y: auto;
+}
+
+.desk-books__loading {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  padding-top: var(--ma-space-10);
+}
+
+.desk-books__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ma-text-sm);
+  table-layout: fixed;
+}
+
+.desk-books__table th {
+  padding: var(--ma-space-1) var(--ma-space-3) var(--ma-space-2);
+  border-bottom: 1px solid var(--ma-chrome-border);
+  color: var(--ma-muted);
+  font-size: var(--ma-text-xs);
+  font-weight: var(--ma-font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.desk-books__table .desk-books__group {
+  padding-top: var(--ma-space-4);
+}
+
+.desk-books__table td {
+  padding: var(--ma-space-1) var(--ma-space-3);
+  overflow: hidden;
+  color: var(--ma-muted);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.desk-books__row:hover {
+  background: var(--ma-hover);
+}
+
+.desk-books__check {
+  width: 24px;
+}
+
+.desk-books__icons {
+  width: 32px;
+}
+
+.desk-books__version {
+  width: 72px;
+}
+
+.desk-books__status {
+  width: 150px;
+}
+
+.desk-books__published {
+  width: 128px;
+}
+
+.desk-books__table td.desk-books__code {
+  color: var(--ma-text);
+  font-weight: var(--ma-font-weight-semibold);
+  text-overflow: ellipsis;
+}
+
+.desk-books__glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ma-radius-sm);
+  background: none;
+  color: var(--ma-muted);
+  font-size: var(--ma-text-md);
+  line-height: 1;
+}
+
+button.desk-books__glyph:not(:disabled) {
+  cursor: pointer;
+}
+
+button.desk-books__glyph:not(:disabled):hover {
+  background: var(--ma-hover-strong);
+}
+
+.desk-books__glyph--good {
+  color: var(--ma-good);
+}
+
+.desk-books__glyph--bad {
+  color: var(--ma-bad);
+}
+
+.desk-books__glyph--link {
+  color: var(--ma-link);
+}
+
+.desk-books__table td.desk-books__error {
+  color: var(--ma-bad);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

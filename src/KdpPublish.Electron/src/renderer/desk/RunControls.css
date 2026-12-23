@@ -1,0 +1,14 @@
+.desk-run {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: var(--ma-space-2);
+  padding: var(--ma-space-4);
+}
+
+.desk-run__error {
+  margin: 0;
+  color: var(--ma-bad);
+  font-size: var(--ma-text-sm);
+  overflow-wrap: anywhere;
+}

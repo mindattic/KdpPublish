@@ -1,0 +1,24 @@
+.desk-log {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  height: 25vh;
+  border-top: 1px solid var(--ma-chrome-border);
+  background: var(--ma-surface);
+}
+
+.desk-log__lines {
+  flex: 1;
+  min-width: 0;
+  padding: var(--ma-space-3) var(--ma-space-4);
+  overflow-y: auto;
+  color: var(--ma-text);
+  font-family: Consolas, monospace;
+  font-size: var(--ma-text-sm);
+}
+
+.desk-log__line {
+  padding: 1px 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
