@@ -1,0 +1,6 @@
+{
+  "kind": "electron",
+  "app": "src/KdpPublish.Electron",
+  "uiHost": "src/KdpPublish.UiHost/KdpPublish.UiHost.csproj",
+  "beside": ["KdpPublish/KdpPublish.csproj"]
+}

@@ -15,7 +15,7 @@ than a sibling project. See `NuGet.config` for how that's wired, and bump the ve
 app needs.
 
 There are two front ends over the same desk logic (`src/KdpPublish.Core`): the WPF app described on this page, which is
-the one `run.ps1` deploys, and the Electron port that is to replace it (see [The Electron app](#the-electron-app)).
+the default, and the Electron port that is to replace it; `run.ps1` deploys both (see [The Electron app](#the-electron-app)).
 
 ## Scope
 
@@ -30,24 +30,27 @@ dotnet build KdpPublish\KdpPublish.csproj -c Release
 ```
 
 Deploy and start it with the repo-root `run.ps1` (or a double-click on `run.bat`), the
-MindAttic standard run menu: **1) Redeploy** builds Release and deploys it to
+MindAttic standard run menu: **1) Run** starts the installed WPF `KdpPublish.exe` without building, and **2) Redeploy** builds the WPF app and
+[the Electron app](#the-electron-app) in Release and deploys both to
 `<Release folder>\KdpPublish` (`R:\Apps\KdpPublish` here; stopping a KdpPublish that runs from
-there; what `/release` does), **2) Run Debug** builds Debug and runs it from the repo's `bin` with any extra arguments, and **3) Run Release**
-starts the installed Release copy without building. Picks combine: `13` is Deploy & Run. The
+there; what `/release` does). Picks combine: `21` is Redeploy, then Run. `-RunDebug` runs the Electron app from source
+(`npm run dev`); to debug the WPF app, use `dotnet run --project KdpPublish\KdpPublish.csproj`. The
 KDP login session lives under `%LocalAppData%\MindAttic\KdpPublish\` and survives redeploys.
 
 ```
 .\run.ps1                                  # the menu
 .\run.ps1 -Redeploy -RunRelease            # Deploy & Run
 .\run.ps1 -RunRelease                      # Run the installed copy
-.\run.ps1 -Redeploy -RunDebug [args]       # redeploy, then run Debug with arguments
+.\run.ps1 -Redeploy -RunDebug [args]       # redeploy, then run the Electron app from source
 .\run.ps1 -Redeploy -DryRun                # print what would be built and launched
 ```
 
 ## The Electron app
 
 `KdpPublish.Electron` is being built beside the WPF app and becomes the default only after a recorded parity check
-(SPEC.md, "Electron app"). `run.ps1` doesn't build or deploy it yet. It has two parts:
+(SPEC.md, "Electron app"). `run.ps1`'s Redeploy puts it in the same folder as the WPF app; the build stops if the two
+would share a file name. The shortcut, the menu's Run and the tour still open the WPF `KdpPublish.exe`. To start the
+Electron app, open `R:\Apps\KdpPublish\KdpPublish.Electron.exe`. It has two parts:
 
 - **`src/KdpPublish.Electron`**: the window, on the MindAttic.Components Electron kit. The desk panel is a 560 px column
   beside the KDP page, which has its own address bar and keeps its Amazon sign-in in the app's own profile, apart from
@@ -73,7 +76,7 @@ npm run dev
 
 **Databases:** the UiHost runs none of Prose's background services, as in the WPF app. It uses the Prose database
 for the book list and publishing passes, and keeps the KDP store and its log in local SQLite files. A tour (`--tour`) shows sample
-books and opens no database at all, its log included.
+books, and its UiHost opens no database at all, its log included; the window still writes its own local log file.
 
 `KdpPublish.Electron.exe` takes the launch modes below (from source: `npm run dev -- --scan-bookshelf`). How each part of the WPF app maps to
 this one is in [ELECTRON-PORT.md](ELECTRON-PORT.md).
