@@ -10,7 +10,7 @@
 
   <ItemGroup>
     <!-- Vendored in lib/local-packages (see NuGet.config); the same version as the WPF desk. -->
-    <PackageReference Include="Prose.Core" Version="1.1.0" />
+    <PackageReference Include="Prose.Core" Version="2.0.0" />
     <PackageReference Include="MindAttic.Export" Version="6.0.0" />
   </ItemGroup>
 
